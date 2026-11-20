@@ -52,7 +52,7 @@ Ethernet or 5 GHz Wi-Fi is recommended.
 
 The following apps were **confirmed working by the maintainer on Hearth 3.1**, using an **iPhone 14 running iOS 27.2**, with Hearth installed on **Google TV (Android 14 / API 34)**. Latest confirmation: **30 October 2026**.
 
-| App / source | Confirmed on 3.1 | Test notes |
+| App / source | Confirmed on 3.8 | Test notes |
 | --- | --- | --- |
 | **Safari** | AirPlay video casting | Playback confirmed working. |
 | **YouTube** | AirPlay video casting | Playback confirmed working. |
