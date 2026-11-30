@@ -1,8 +1,8 @@
 # PhairPlay – Requirements
 
-Version: 4.1
+Version: 4.2
 Status: Active
-Date: 2026-11-05
+Date: 2026-11-30
 
 > **Change log v4.0 (2026-11-05).** This is the **baseline of the project**: every
 > requirement now carries the eight attributes — identifier, description and
@@ -232,6 +232,10 @@ actually does — not what a Miracast sink would do.
 
 - FR-75: The `_airplay._tcp` service MUST be advertised under an instance name that differs from the device name of the television. *Rationale: on Android 14 the platform registers its own remote-control service (`_androidtvremote2._tcp`) under the device name, and the mDNS daemon checks the instance name for uniqueness **across all service types**. A receiver that advertises the bare device name is rejected with a `NameConflictException` and never appears in any AirPlay picker, while the app itself looks healthy (issue #23, reproduced on an XGIMI MoGo 3 Pro with an iPhone 15 Pro as the sender). A registration that fails MUST be retried under a name that differs from the failed one. **Class: INT — an internal project norm.** Implementation: `MdnsServiceName.airPlayInstanceName()` and `MdnsServiceName.raopInstanceName()`. Proof: `MdnsServiceNameTest` — seven cases, including `airplay name is never the bare device name`.* · **INT**
 - FR-76: The device id that the app advertises MUST be unique per installation, MUST be stable across restarts, and MUST NOT be the hardware address of the television. *Rationale: the placeholder `aa:bb:cc:dd:ee:ff` was the same on every television in the world, so two receivers in one network claimed the same identity and overwrote each other in the pairing cache of the sender (issue #23). A random, locally administered address is unique, stable and carries no hardware address into the cleartext of the network. **Class: INT.** Implementation: `NetworkUtils.getAdvertisedMac()` and `NetworkUtils.generateLocallyAdministeredMac()`. Proof: `NetworkDeviceIdTest` — four cases, including the uniqueness of 50 generated addresses.* · **INT**
+
+### 1.20 The lifecycle of the app on the television (new in v4.2)
+
+- FR-77: The Back button of the app MUST NOT stop the receiver. *Rationale: on a television Back is the ordinary way out of an app — pressing it finished the activity, the task was removed, and `PhairPlayService.onTaskRemoved` then stopped every receiver, so the television disappeared from every AirPlay and DLNA picker until the app was opened again (pull request #29, reported on a Xiaomi TV Box S 2nd gen with LineageOS 24.0 / Android 17). Back MUST leave a sub-screen first, MUST end a running session, and otherwise MUST move the app to the background like the Home button does. The ways to stop the receiver — the buttons on the home screen, the action of the notification and the removal of the task — MUST stay available. **Class: INT — an internal project norm.** Implementation: `BackActionResolver` and `MainActivity.setupBackHandling()`. Proof: `BackActionResolverTest` — fourteen cases, including `back has no action that stops the receiver`.* · **INT**
 
 
 ---

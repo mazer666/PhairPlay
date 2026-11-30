@@ -1,8 +1,8 @@
 # PhairPlay – Requirements Baseline Matrix (v4.1)
 
-Version: 4.1
+Version: 4.2
 Status: Active
-Date: 2026-11-05
+Date: 2026-11-30
 Owner: product track (`docs/spec/`)
 
 > **What this document is.** The machine-readable baseline of
@@ -246,6 +246,12 @@ $ find app/src/main -name "*.kt" | xargs wc -l | sort -rn | head -1
 |---|---|---|---|---|---|---|---|---|
 | FR-75 | The `_airplay._tcp` service is advertised under an instance name that differs from the device name of the television | On Android 14 the platform registers its own `_androidtvremote2._tcp` service under the device name and the mDNS daemon checks the instance name across all service types — the receiver is rejected with a `NameConflictException` and never appears in any picker (issue #23) | INT `PROJ-NORM` + `REC` (audit) | The advertised name carries the suffix; a failed registration is retried under a different name | `airplay/MdnsServiceRegistrar.kt` | `MdnsServiceNameTest` — seven cases, including `airplay name is never the bare device name` | `MdnsServiceName.airPlayInstanceName()` | ✅ code + test green — the device test DT-20 is open |
 | FR-76 | The advertised device id is unique per installation, stable across restarts, and not the hardware address of the television | The placeholder `aa:bb:cc:dd:ee:ff` was the same on every television, so two receivers overwrote each other in the pairing cache of the sender (issue #23) | INT `PROJ-NORM` | 50 generated addresses are distinct; the stored value is returned unchanged; the locally administered bit is set and the multicast bit is clear | `util/NetworkUtils.kt` | `NetworkDeviceIdTest` — four cases | `NetworkUtils.getAdvertisedMac()` | ✅ code + test green |
+
+### 1.20 New in v4.2 — the lifecycle of the app on the television
+
+| ID | Requirement | Why | Class + Source | Acceptance criterion | Owner | Verification | Artefact | Status |
+|---|---|---|---|---|---|---|---|---|
+| FR-77 | The Back button of the app does not stop the receiver | On a television Back is the ordinary way out of an app; finishing the activity removed the task and `onTaskRemoved` stopped every receiver, so the device vanished from every AirPlay and DLNA picker until the app was opened again (pull request #29) | INT `PROJ-NORM` | A sub-screen is left first; a running session is ended; otherwise the app moves to the background; no action of the button stops the receiver | `MainActivity.kt`, `BackActionResolver.kt` | `BackActionResolverTest` — fourteen cases, including `back has no action that stops the receiver` → **DT-21** | `BackActionResolver.resolve()` | ✅ code + test green — the device test DT-21 is open |
 
 ---
 

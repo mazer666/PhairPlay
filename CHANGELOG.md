@@ -20,6 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the receiver keeps advertising. If a session is on screen, Back still ends it,
   then re-advertises. Swiping the app away from Recents still stops the service.
 
+### Added
+- **The requirement baseline v4.2** — FR-77 states that the Back button of the
+  app never stops the receiver, and DT-21 is the device procedure that proves it
+  on a television. The decision behind the button moved out of the Activity into
+  the pure function `BackActionResolver`, which the JVM suite checks with
+  fourteen cases — among them one that fails if an action ever stops the
+  receiver again.
+
 ---
 
 ## [v1.0.0-alpha.8] — 2026-11-26

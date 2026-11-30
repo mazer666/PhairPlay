@@ -2,7 +2,7 @@
 
 Version: 4.0
 Status: Generated — do not edit by hand
-Date: 2026-11-23
+Date: 2026-11-30
 Generator: `scripts/build-traceability.sh`
 
 > **This file is generated.** Run `./scripts/build-traceability.sh` to rebuild
@@ -92,6 +92,7 @@ Generator: `scripts/build-traceability.sh`
 | FR-74 | The binary property list decoder MUST refuse a payload above 1 MB itself, independently |  | PlistCodecTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.airplay.handshake.PlistCodecTest"` | automated |
 | FR-75 | The `_airplay._tcp` service MUST be advertised under an instance name that differs from the |  | MdnsServiceNameTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.airplay.MdnsServiceNameTest"` «normal name is unchanged» «surrounding whitespace is trimmed»  | automated |
 | FR-76 | The device id that the app advertises MUST be unique per installation, MUST be |  | NetworkDeviceIdTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.util.NetworkDeviceIdTest"` «generated device address has the mac address format» «generated device address is locally administered and unicast»  | automated |
+| FR-77 | The Back button of the app MUST NOT stop the receiver. *Rationale: on a | app/src/main/kotlin/com/phairplay/MainActivity.kt app/src/main/kotlin/com/phairplay/BackActionResolver.kt | BackActionResolverTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.BackActionResolverTest"` «a sub screen is left first» «a sub screen wins over a running session»  | automated |
 | NFR-01 | Video latency ≤ 100ms on local 5 GHz Wi-Fi. |  |  | device procedure DT-03 | device |
 | NFR-02 | Frame rate ≥ 25fps sustained. |  |  | device procedure DT-15 | device |
 | NFR-03 | Peak RAM ≤ 150 MB (single active stream). *The budget is implemented as the | app/src/main/kotlin/com/phairplay/diagnostics/ProcessMemoryProbe.kt app/src/main/kotlin/com/phairplay/diagnostics/ResourceAssessment.kt app/src/main/kotlin/com/phairplay/diagnostics/PerformanceBudgets.kt | ResourceAssessmentTest ResourceProbeTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.diagnostics.ResourceAssessmentTest"` «the memory below the budget is ok» «the memory exactly at the budget is ok»  | automated |
@@ -131,8 +132,8 @@ Generator: `scripts/build-traceability.sh`
 
 | Metric | Value |
 |---|---|
-| Requirements | 110 |
-| `automated` — a test class of the tree proves it | 60 |
+| Requirements | 111 |
+| `automated` — a test class of the tree proves it | 61 |
 | `device` — the proof is a device procedure | 25 |
 | `gate` — the proof is a gate script | 13 |
 | `command` — the proof is a command | 8 |

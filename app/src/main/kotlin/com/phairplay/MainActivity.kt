@@ -126,29 +126,44 @@ class MainActivity : AppCompatActivity() {
      *
      * A session on screen still ends on Back, as it did when Back closed the app: restarting the
      * receivers drops the sender's connection and re-advertises straight away.
+     *
+     * WHY the decision lives in [BackActionResolver]: this class is an AppCompatActivity and
+     * cannot be instantiated in a JVM unit test, so the rule would otherwise be untested.
      */
     private fun setupBackHandling() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (supportFragmentManager.backStackEntryCount > 0) {
-                    supportFragmentManager.popBackStack()
-                    return
-                }
-                if (isSessionOnScreen()) {
-                    Logger.i("Back during a session — ending it, receiver keeps advertising")
-                    ServiceController.restart(this@MainActivity)
+                val action = BackActionResolver.resolve(
+                    supportFragmentManager.backStackEntryCount,
+                    isSessionOnScreen()
+                )
+                when (action) {
+                    BackActionResolver.BackAction.POP_BACK_STACK -> {
+                        supportFragmentManager.popBackStack()
+                        return
+                    }
+                    BackActionResolver.BackAction.END_SESSION -> {
+                        Logger.i("Back during a session — ending it, receiver keeps advertising")
+                        ServiceController.restart(this@MainActivity)
+                    }
+                    BackActionResolver.BackAction.BACKGROUND -> Unit
                 }
                 moveTaskToBack(true)
             }
         })
     }
 
-    private fun isSessionOnScreen(): Boolean =
-        binder.pairingPin != null ||
-            binder.nowPlaying != null ||
-            binder.photoFrame != null ||
-            binder.airPlayState == ProtocolState.CONNECTED ||
-            binder.dlnaState == ProtocolState.CONNECTED
+    /**
+     * Reports whether something is on screen right now — the pairing PIN, the now-playing
+     * card, the photo screen or a connected sender.
+     */
+    private fun isSessionOnScreen(): Boolean = BackActionResolver.isSessionActive(
+        pairingPin = binder.pairingPin,
+        nowPlaying = binder.nowPlaying,
+        photoFrame = binder.photoFrame,
+        airPlayState = binder.airPlayState,
+        dlnaState = binder.dlnaState
+    )
 
     // ─── View Setup ──────────────────────────────────────────────────────────
 

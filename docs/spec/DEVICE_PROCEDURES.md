@@ -185,12 +185,72 @@ that issue offered to run it on his device.
 
 ---
 
+## DT-21 — Back keeps the receiver alive
+
+**Proves:** FR-25 — the receiver runs as a foreground service, so it keeps operating
+while the app is in the background. The Back button on a television is the ordinary
+way out of an app; it must not take the receiver down.
+
+**Why a device is needed:** the behaviour depends on the task lifecycle of the
+platform. Back used to finish the activity, the task was removed, and only then did
+`PhairPlayService.onTaskRemoved` stop every receiver. That chain cannot be reproduced
+on the development machine.
+
+**Preconditions:** a Google TV (or a Fire TV) with the release build installed; a
+sender (macOS or iOS) in the same network; `adb` connected to the television.
+
+**Steps:**
+
+```bash
+# 1. start the app on the television
+adb shell am start -n com.phairplay.googletv/com.phairplay.MainActivity
+
+# 2. press Back — the way out of the app on a television
+adb shell input keyevent KEYCODE_BACK
+
+# 3. the app must be in the background but alive: the launcher is visible,
+#    the process is still there and the task was NOT removed
+adb shell pidof com.phairplay.googletv
+adb logcat -d | grep -c "App task removed"
+
+# 4. the receivers must still be registered and the port still open
+adb logcat -d | grep -i "mDNS" | tail -10
+```
+
+**Pass condition:** the process is still alive, the log shows **no** `App task
+removed`, the `_airplay._tcp` and `_raop._tcp` registrations are still in the log, and
+the television **appears in the picker of the sender** within about five seconds.
+
+**The other half — the receiver must still be stoppable.** A receiver that cannot be
+switched off would be a privacy problem, so the app has to keep the ways to stop it:
+the Start/Stop/Restart buttons on the home screen, the Stop action of the
+notification and the gesture that removes the app from the task list. On a television
+without a Recents screen the gesture is missing, and then the buttons and the
+notification are the way out.
+
+```bash
+# the stop button of the home screen (or the notification action) must work
+adb shell am force-stop com.phairplay.googletv
+adb logcat -d | grep -i "mDNS" | tail -5
+```
+
+**Pass condition:** after the receiver was switched off, the registrations are gone
+from the log and the television no longer appears in the picker of the sender.
+
+**Not executed yet.** The procedure was written after pull request #29. The author of
+that pull request verified the first half on a Xiaomi TV Box S 2nd gen (LineageOS
+24.0 / Android 17); the second half was not verified, because that launcher has no
+Recents screen.
+
+---
+
 ## Summary
 
-| Procedure | Proves | Requirements | State on 2026-11-05 |
+| Procedure | Proves | Requirements | State on 2026-11-30 |
 |---|---|---|---|
 | DT-01 … DT-16 | the classical device plan | see the plan | not executed — no device |
 | DT-17 | the cleartext configuration of the LAN | NFR-28 | **fails** — the configuration does not exist |
 | DT-18 | the log of a release build | NFR-31 | **fails** — a release build writes nothing |
 | DT-19 | the store installation and the in-app policy | FR-72, FR-73, NFR-21 | not executed — no internal track yet |
 | DT-20 | the advertisement of the receiver on Android 14 | FR-75, FR-76 | not executed — the reporter of issue #23 offered to run it |
+| DT-21 | Back keeps the receiver alive | FR-25 | not executed — the author of pull request #29 verified the first half on his own box |
