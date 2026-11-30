@@ -214,12 +214,12 @@ the APKs and therefore runs in its own CI job.
 The measured state on **2026-11-13** (commit `bdc51c8`):
 
 ```text
-OK: file size check passed — 267 file(s) checked, none above the hard limit of 550 lines, 0 warning(s) above the soft limit of 400 lines.
+OK: file size check passed — 268 file(s) checked, none above the hard limit of 550 lines, 0 warning(s) above the soft limit of 400 lines.
 OK: KDoc header check passed — 270 class declaration(s) checked, all of them have a KDoc header.
-OK: documentation link check passed — 459 internal link(s) resolve, 96 external link(s) skipped.
+OK: documentation link check passed — 459 internal link(s) resolve, 102 external link(s) skipped.
 OK: i18n completeness check passed — 129 key(s) in app/src/main/res/values/strings.xml, complete in 2 language(s).
 OK: privacy policy check passed.
-OK: secret scan passed — 427 file(s) scanned, no credential found, 0 warning(s).
+OK: secret scan passed — 428 file(s) scanned, no credential found, 0 warning(s).
 ```
 
 These counts are a **snapshot**; the scripts print the current values on every

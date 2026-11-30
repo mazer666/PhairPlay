@@ -19,7 +19,7 @@ repository gates of `scripts/`:
 * `check-docs-links.sh` → `OK: documentation link check passed — 437 internal
   link(s) resolve, 87 external link(s) skipped.`
 * `check-privacy-policy.sh` → `OK: privacy policy check passed.`
-* `check-secrets.sh` → `OK: secret scan passed — 427 file(s) scanned, no
+* `check-secrets.sh` → `OK: secret scan passed — 428 file(s) scanned, no
   credential found, 0 warning(s).`
 * `check-dependencies.sh` → `OK: dependency check passed — 25 dependency/ies
   assessed, 2 waived.`
