@@ -8,7 +8,6 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -116,41 +115,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Back on the last screen sends the app to the background instead of finishing it.
+     * Installs the Back handling of the main screen.
      *
      * WHY: on a TV, Back is the usual way out of an app. Finishing the activity removed the task,
      * and [com.phairplay.service.PhairPlayService.onTaskRemoved] then stopped every receiver, so
-     * the device vanished from AirPlay/DLNA pickers until the app was opened again. Moving the
-     * task to the back behaves like Home: the receiver keeps advertising. Swiping the app away
-     * from Recents still removes the task and stops the service, as before.
+     * the device vanished from AirPlay/DLNA pickers until the app was opened again. The task now
+     * moves to the back, which behaves like Home: the receiver keeps advertising. Swiping the app
+     * away from Recents still removes the task and stops the service, as before.
      *
-     * A session on screen still ends on Back, as it did when Back closed the app: restarting the
-     * receivers drops the sender's connection and re-advertises straight away.
-     *
-     * WHY the decision lives in [BackActionResolver]: this class is an AppCompatActivity and
-     * cannot be instantiated in a JVM unit test, so the rule would otherwise be untested.
+     * WHY the policy lives in [BackHandler]: the decision behind the button is a pure function in
+     * [BackActionResolver] that the JVM suite checks; the wiring to the activity is what is left.
      */
     private fun setupBackHandling() {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                val action = BackActionResolver.resolve(
-                    supportFragmentManager.backStackEntryCount,
-                    isSessionOnScreen()
-                )
-                when (action) {
-                    BackActionResolver.BackAction.POP_BACK_STACK -> {
-                        supportFragmentManager.popBackStack()
-                        return
-                    }
-                    BackActionResolver.BackAction.END_SESSION -> {
-                        Logger.i("Back during a session — ending it, receiver keeps advertising")
-                        ServiceController.restart(this@MainActivity)
-                    }
-                    BackActionResolver.BackAction.BACKGROUND -> Unit
-                }
-                moveTaskToBack(true)
-            }
-        })
+        BackHandler.install(
+            activity = this,
+            isSessionOnScreen = { isSessionOnScreen() },
+            endSession = { ServiceController.restart(this) }
+        )
     }
 
     /**

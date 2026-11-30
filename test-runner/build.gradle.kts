@@ -38,6 +38,10 @@ sourceSets {
             exclude(
                 "**/ui/**",
                 "**/MainActivity.kt",
+                // BackHandler registers an OnBackPressedCallback (androidx.activity) and
+                // works on an AppCompatActivity — the decision behind it is tested in
+                // BackActionResolverTest, the wiring needs the framework.
+                "**/BackHandler.kt",
                 "**/PhairPlayApp.kt",
                 "**/settings/SettingsRepository.kt",
                 "**/service/PhairPlayService.kt",
