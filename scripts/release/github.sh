@@ -153,8 +153,9 @@ EOF
 
     if [ "$prerelease" = "true" ]; then
         cat <<EOF
-**This is a prerelease.** No television has run this build: **0 of the 16 device test
-cases** of the [device test plan]($plan_url) have been executed. Report what you
+**This is a prerelease.** No television has run this build: **0 of the 21 device
+procedures** (the 16 cases of the [device test plan]($plan_url) plus DT-17 … DT-21)
+have been executed. Report what you
 find as an issue.
 
 EOF

@@ -8,7 +8,7 @@ Two test worlds exist in this project, and they answer different questions:
 | World | Question it answers | Command |
 |---|---|---|
 | **The JVM suite** | Does the protocol logic behave? | `./gradlew :test-runner:test` |
-| **The device plan** | Does it work on a television? | [`guides/DEVICE_TEST_PLAN.md`](guides/DEVICE_TEST_PLAN.md) — **0 of 16 cases have been executed** |
+| **The device plan** | Does it work on a television? | [`guides/DEVICE_TEST_PLAN.md`](guides/DEVICE_TEST_PLAN.md) — **0 of the 21 device procedures have been executed** |
 
 If you only remember one thing: the JVM suite is green, and **no television has
 ever talked to PhairPlay**.
@@ -60,11 +60,11 @@ The test tree holds **79** test classes in total. **Six of them are excluded
 from the JVM module** and therefore never run — see §1.3:
 `MainActivityTest`, `VideoSubmissionTest`, `MdnsServiceTest`,
 `ServiceControllerTest`, `NetworkUtilsTest` and `VideoAspectFitTest`.
-73 + 6 = 79.
+76 + 6 = 82.
 
-The tree carries **682** `@Test` methods. **37 of them live in the six
-excluded classes** and are therefore never executed by the JVM module — 682 −
-37 = **645** tests, which is what a green run reports.
+The tree carries **710** `@Test` methods. **39 of them live in the six
+excluded classes** and are therefore never executed by the JVM module — 710 −
+39 = **671** tests, which is what a green run reports.
 
 **Before this cycle the suite had 277 tests.** The cycle added the DLNA
 control plane, the address policies, the picture decoder and the tests that came
@@ -214,12 +214,12 @@ the APKs and therefore runs in its own CI job.
 The measured state on **2026-11-13** (commit `bdc51c8`):
 
 ```text
-OK: file size check passed — 225 file(s) checked, none above the hard limit of 550 lines, 0 warning(s) above the soft limit of 400 lines.
-OK: KDoc header check passed — 292 class declaration(s) checked, all of them have a KDoc header.
-OK: documentation link check passed — 457 internal link(s) resolve, 87 external link(s) skipped.
+OK: file size check passed — 267 file(s) checked, none above the hard limit of 550 lines, 0 warning(s) above the soft limit of 400 lines.
+OK: KDoc header check passed — 270 class declaration(s) checked, all of them have a KDoc header.
+OK: documentation link check passed — 459 internal link(s) resolve, 96 external link(s) skipped.
 OK: i18n completeness check passed — 129 key(s) in app/src/main/res/values/strings.xml, complete in 2 language(s).
 OK: privacy policy check passed.
-OK: secret scan passed — 420 file(s) scanned, no credential found, 0 warning(s).
+OK: secret scan passed — 427 file(s) scanned, no credential found, 0 warning(s).
 ```
 
 These counts are a **snapshot**; the scripts print the current values on every
@@ -254,7 +254,7 @@ by the KDoc header of the class that contains it).
 | **The MediaCodec submission path** | `VideoSubmissionTest` is excluded from the JVM module on purpose | the APK build + a device test |
 | **The mDNS registration** | `MdnsServiceTest` is excluded — `NsdManager` needs JNI | the AirPlay picker of a real sender (DT-03) |
 | **The Activity, the notification, the settings persistence** | AndroidX Leanback, `NotificationCompat` and DataStore are not on the classpath | the device plan (DT-01, DT-13, DT-14) |
-| **Every behaviour of the television** | No frame, no surface, no speaker, no system UI, no LAN | the device plan — **0 of 16 cases executed** |
+| **Every behaviour of the television** | No frame, no surface, no speaker, no system UI, no LAN | the device plan — **0 of the 21 device procedures executed** |
 | **The cleartext `http://` media fetch** | The platform's cleartext policy is a device decision; no `network_security_config.xml` exists | a device test on API 35 (DT-09 / DT-10) |
 | **The aspect-fit arithmetic** | `VideoAspectFitTest` sits in the excluded `ui` package of the test tree and never runs (§1.3) | a narrow fix of the exclusion, then the suite |
 
@@ -268,7 +268,9 @@ consistent; it says nothing about the television.
 The authoritative list of everything that needs hardware is
 [`guides/DEVICE_TEST_PLAN.md`](guides/DEVICE_TEST_PLAN.md): **16 cases**
 (DT-01 … DT-16), each with a copy-pasteable script, a time limit and an
-evidence requirement.
+evidence requirement. The product track adds five more in
+[`spec/DEVICE_PROCEDURES.md`](spec/DEVICE_PROCEDURES.md) (DT-17 … DT-21) —
+**21 device procedures** in all.
 
 | Case | What it proves |
 |---|---|
@@ -288,7 +290,7 @@ evidence requirement.
 | DT-14 | The notification and its actions |
 | DT-15 | Debug overlay and stability under load |
 
-**Status: 0 of 16 cases have been executed.** No television was available, so
+**Status: 0 of the 21 device procedures have been executed.** No television was available, so
 every acceptance criterion that needs hardware is still open. The acceptance
 records in [`acceptance/`](acceptance/) mark each criterion as *proven by a
 test*, *proven on the code* or *still open*.

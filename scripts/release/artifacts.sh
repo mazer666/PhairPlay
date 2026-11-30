@@ -225,7 +225,7 @@ Generated $(date -u +%Y-%m-%dT%H:%M:%SZ) by scripts/release.sh --artifacts-only.
 
 | Check | Why | State |
 |---|---|---|
-| The 16 device test cases of docs/guides/DEVICE_TEST_PLAN.md | needs a real Google TV, Fire TV or Samsung television | **NOT EXECUTED** — 0 of 16 |
+| The 21 device procedures (the 16 cases of docs/guides/DEVICE_TEST_PLAN.md plus DT-17 … DT-21) | needs a real Google TV, Fire TV or Samsung television | **NOT EXECUTED** — 0 of 21 |
 | The Google Play review | needs the developer console and an account | NOT RUN |
 | The Android TV quality review (banner, screenshot, 64-bit, 16 KB page sizes) | needs the developer console | the technical parts are verified in the build, the review itself did not run |
 | The Google Cast receiver end to end | needs a registered Cast application ID | NOT RUN |

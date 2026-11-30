@@ -68,7 +68,7 @@ Owner: product track (`docs/spec/`)
 | **B-24** | Write the control-point probe `DlnaControlPointProbeTest` that AC-M12.3 names, or change the criterion to the procedure that exists. The criterion names a test that was never written | C-09, AC-M12.3 | **medium** | M | none | open |
 | **B-25** | Stop logging free text: the sender's name, the title, the artist and the album of the playing track. A truncated hash keeps two log lines correlatable and is useless to a reader | SEC-05, NFR-29 | **medium** | S | none | open |
 | **B-03** | Give the Miracast and the Cast receiver a re-advertisement path. Today only the AirPlay receiver and the DLNA renderer have one; a receiver that was switched off in Settings stays off, and a receiver whose advertisement failed never comes back | FR-11, FR-61 | **medium** | M | B-11 (if the Miracast receiver is removed, the measure disappears) | open |
-| **B-16** | Execute the 16 device test cases on a Google TV **and** on a Fire TV, and fill in the *Result* column of the device test plan. Every performance number of the project is still unmeasured | NFR-01 … NFR-04, NFR-14 … NFR-20, NFR-24, the beta trigger | **medium** | L | hardware — the owner | open |
+| **B-16** | Execute the 21 device procedures on a Google TV **and** on a Fire TV, and fill in the *Result* column of the device test plan. Every performance number of the project is still unmeasured | NFR-01 … NFR-04, NFR-14 … NFR-20, NFR-24, the beta trigger | **medium** | L | hardware — the owner | open |
 | **B-18** | Write the licence inventory (`NOTICE`) for every dependency — including the Google Cast SDK, whose terms constrain the distribution channel — and keep it in step with `gradle/libs.versions.toml` | NFR-32, AC-V4.13 | **medium** | S | none | open |
 | **B-27** | Decide whether the `googletv` flavour shall support Android 9 (API 28). The requester of issue #22 has implemented it in a fork and offered a pull request. A decision needs the `minSdk` change, the compatibility work, a device procedure for the Android 9 path and the change of the requirement baseline | NFR-08, issue #22 | **medium** | M | **an owner decision** | open |
 | **B-26** | Close the TOCTOU window of the GENA callback: the guard resolves the host name and checks the address, then `sendNotify` resolves it **again**. Keep the validated address with the subscription and connect to it | SEC-09, FR-49 | **low** | M | none | open |
@@ -106,5 +106,5 @@ above are measured on the rows of this document.
 address). Both are product decisions, not security decisions — the audit says so
 explicitly, and the specification must not pretend otherwise.
 
-**One entry needs hardware:** **B-16** — the 16 device test cases. It is the
+**One entry needs hardware:** **B-16** — the 21 device procedures. It is the
 condition that separates a beta from an alpha.

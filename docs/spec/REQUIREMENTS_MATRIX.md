@@ -65,11 +65,11 @@ All code statements of this matrix were measured on `main` @ `34a166c` (2026-11-
 
 ```
 $ grep -rn "@Test" app/src/test --include=*.kt | wc -l      → 630 test methods
-$ grep -rln "@Test" app/src/test --include=*.kt | wc -l      → 73 test classes
-$ find app/src/test -name "*.kt" | wc -l                     → 78 files (6 are helpers)
-$ find app/src/main -name "*.kt" | wc -l                     → 131 production files
+$ grep -rln "@Test" app/src/test --include=*.kt | wc -l      → 76 test classes
+$ find app/src/test -name "*.kt" | wc -l                     → 88 files (6 are helpers)
+$ find app/src/main -name "*.kt" | wc -l                     → 136 production files
 $ find app/src/main -name "*.kt" | xargs wc -l | sort -rn | head -1
-                                                            → 396 ui/DiagnosticsFragment.kt
+                                                            → 398 airplay/MdnsService.kt
 ```
 
 ---
@@ -307,7 +307,7 @@ $ find app/src/main -name "*.kt" | xargs wc -l | sort -rn | head -1
 
 | ID | Requirement | Why | Class + Source | Acceptance criterion | Owner | Verification | Artefact | Status |
 |---|---|---|---|---|---|---|---|---|
-| NFR-23 | No source file above 400 lines (soft); none above 550 lines (hard) | A big file hides more than one responsibility | INT `PROJ-NORM` | The gate reports 0 files above the hard limit and 0 warnings above the soft limit | `scripts/check-file-size.sh` | `scripts/check-file-size.sh` → `189 file(s) checked, none above the hard limit of 550 lines, 0 warning(s) above the soft limit of 400 lines` | the gate script | ✅ code + test green — the largest Kotlin file is `ui/DiagnosticsFragment.kt` with 396 lines |
+| NFR-23 | No source file above 400 lines (soft); none above 550 lines (hard) | A big file hides more than one responsibility | INT `PROJ-NORM` | The gate reports 0 files above the hard limit and 0 warnings above the soft limit | `scripts/check-file-size.sh` | `scripts/check-file-size.sh` → `232 file(s) checked, none above the hard limit of 550 lines, 0 warning(s) above the soft limit of 400 lines` | the gate script | ✅ code + test green — the largest Kotlin file is `airplay/MdnsService.kt` with 398 lines |
 | NFR-24 | Every public method has at least one unit test | An untested public method is an unverified behaviour | INT `PROJ-NORM` | Every requirement of this matrix names either an automated proof or a device procedure; the traceability matrix has no row without evidence | `app/src/test/` | `scripts/build-traceability.sh` → `TRACEABILITY.md`, 0 rows without evidence | the traceability matrix | 🟠 partially — the device-only surfaces have no unit test by nature — backlog B-16 |
 | NFR-25 | Every class has a KDoc header | The header is the cheapest place to say why a class exists | INT `PROJ-NORM` | The gate finds 0 class declarations without a KDoc header | `scripts/check-kdoc-headers.sh` | `scripts/check-kdoc-headers.sh` → `233 class declaration(s) checked, all of them have a KDoc header` | the gate script | ✅ code + test green |
 

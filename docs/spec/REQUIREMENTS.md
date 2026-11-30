@@ -278,7 +278,7 @@ actually does — not what a Miracast sink would do.
 - NFR-20: Cast sender: Chrome 72+, Android 5+. · **EXT+INT**
 
 ### 2.5 Code Quality
-- NFR-23: No source file exceeds 400 lines (soft limit). A file MUST NOT exceed 550 lines (hard limit). *(Amended in v3.0 — the requirement previously named 400 lines as an absolute limit, which contradicted the project rule in `docs/CONTRIBUTING.md` (soft 400 / hard 550). **Corrected in v4.0 (2026-11-05):** the two files that were above the soft limit have been split in the meantime. Measured on `main` @ `34a166c`: the largest Kotlin file is `ui/DiagnosticsFragment.kt` with 396 lines, and `scripts/check-file-size.sh` reports 0 files above the soft limit and 0 above the hard limit. The old statement is obsolete.)* · **INT**
+- NFR-23: No source file exceeds 400 lines (soft limit). A file MUST NOT exceed 550 lines (hard limit). *(Amended in v3.0 — the requirement previously named 400 lines as an absolute limit, which contradicted the project rule in `docs/CONTRIBUTING.md` (soft 400 / hard 550). **Corrected in v4.0 (2026-11-05):** the two files that were above the soft limit have been split in the meantime. Measured on `main` @ `0ab4f16` (2026-11-30): the largest Kotlin file is `airplay/MdnsService.kt` with 398 lines, and `scripts/check-file-size.sh` reports 0 files above the soft limit and 0 above the hard limit. The old statement is obsolete.)* · **INT**
 - NFR-24: Every public method has at least one unit test. · **INT**
 - NFR-25: All classes have KDoc headers. · **INT**
 

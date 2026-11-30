@@ -36,7 +36,7 @@ The machine-readable answer to "which file is this?". It names the version, the
 version code, the commit, the branch, the toolchain, the flavours, the test
 counts of the run that produced the artefacts, the size and the SHA-256 of every
 artefact, the signer of each APK and the AAB — and it states explicitly that
-the artefacts are **not published** and that **0 of 16 device test cases** were
+the artefacts are **not published** and that **0 of 21 device procedures** were
 executed.
 
 ### `SHA256SUMS`
@@ -105,7 +105,7 @@ separate production key is created.
 
 * It creates **no tag** and **no GitHub release** — that is the publish act.
 * It does **not** upload anything anywhere.
-* It does **not** run the 16 device test cases: that needs real hardware.
+* It does **not** run the 21 device procedures: that needs real hardware.
 * It does **not** run the Google Play review or the Android TV quality review.
 
 The build act proves that the artefacts are *consistent and reproducible*. It

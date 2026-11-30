@@ -25,7 +25,7 @@ This document defines **measurable, verifiable acceptance criteria** for each mi
 > **The ✅ of the legacy rounds is not evidence.** The rounds AR-1 … AR-8 were
 > closed before the device test plan existed; their "Definition of Done" says
 > "all criteria pass", but the device criteria were never executed — the
-> project plan records **0 of 16 device test cases executed**. A ✅ in a legacy
+> project plan records **0 of 21 device procedures executed**. A ✅ in a legacy
 > round therefore means *the automated part passed*, never *the criterion was
 > proven on a television*.
 
@@ -133,7 +133,7 @@ still in the tree.
 | C-01 | AC-0.5 | the four documents are committed to the branch `claude/setup-phairplay-project-8cpcN` | that branch does not exist; the tree is on `main` (`git branch -a`) | **open** — the criterion is unsatisfiable as written |
 | C-02 | AC-1.7, AC-8.6 | `./gradlew assembleDebug` and `./gradlew build` | the project has two flavours; CI runs `:app:lintGoogletvDebug`, `:app:lintFiretvDebug` and `:test-runner:test` (`.github/workflows/ci.yml`) | **open** — the command does not build what the criterion claims |
 | C-03 | AC-1.8, AC-8.1 | `./gradlew test` proves the suite | the suite of the app runs as `:test-runner:test`; `./gradlew test` does not run it | **open** — the proof command is wrong |
-| C-04 | AR-1 … AR-8 | "Definition of Done: all criteria pass ✅" | the device criteria were never executed — 0 of 16 device test cases (`PROJECT_PLAN.md`, Phase 11) | **open** — the ✅ is not evidence |
+| C-04 | AR-1 … AR-8 | "Definition of Done: all criteria pass ✅" | the device criteria were never executed — 0 of 21 device procedures (`PROJECT_PLAN.md`, Phase 11) | **open** — the ✅ is not evidence |
 | C-05 | AC-2.1 | the device appears in the macOS picker within **3 s** | FR-06 says **2 s** | **open** — two thresholds for one fact |
 | C-06 | AC-2.6, AC-3.5, AC-3.7, AC-3.8, AC-4.8, AC-4.9, AC-5.6, AC-5.7 | the proof is a method `testSdpParsing()`, `testOversizedMessageRejected()`, `testTxtRecordContents()`, `testMediaCodecInit()`, `testNalUnitExtraction()`, `testDecryption()`, `testAacFrameExtraction()`, `testMalformedMessageHandled()` | **none of the eight method names exists** — the Kotlin tests carry backtick names | **corrected in v3.0** — the rows now name the test that exists |
 | C-07 | AC-M6.6 | the receiver reports `ERROR` and the home screen never shows "Advertising" | `ReceiverSupervisor.kt:175` sets `ProtocolState.ADVERTISING` before the receiver can report the error | **open** — the unit test passes, the device does not |
@@ -159,7 +159,7 @@ used as a proof:**
 
 1. **The ✅ of a legacy round is not evidence.** "Definition of Done: all
    criteria pass ✅" means *the automated part passed*. The device criteria
-   were never executed — the project plan records **0 of 16** device test cases.
+   were never executed — the project plan records **0 of 21** device procedures.
 2. **Eight rows named a test that does not exist** (`testSdpParsing()` and
    seven others). Those rows were **corrected in v3.0**; the correction is
    written down in the table "The corrected legacy criteria" below.
@@ -349,7 +349,7 @@ the state is measured, not estimated.
 
 | # | Criterion | How to Verify | Pass Condition | State |
 |---|---|---|---|---|
-| AC-V4.1 | Every requirement of the baseline carries the eight attributes | `./scripts/build-traceability.sh` + a read of [`REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) | 108 requirement rows, each with identifier, description, rationale, source, acceptance criterion, owner, verification, deliverable and status | ✅ met — 108 rows, 0 missing |
+| AC-V4.1 | Every requirement of the baseline carries the eight attributes | `./scripts/build-traceability.sh` + a read of [`REQUIREMENTS_MATRIX.md`](REQUIREMENTS_MATRIX.md) | 111 requirement rows, each with identifier, description, rationale, source, acceptance criterion, owner, verification, deliverable and status | ✅ met — 111 rows, 0 missing |
 | AC-V4.2 | Every requirement is classified as a binding external obligation, an internal norm or a recommendation | `grep -c "· \*\*\(INT\|EXT\|REC\)" docs/spec/REQUIREMENTS.md` | The count equals the number of requirements; the tag of every line is one of the three classes | ✅ met — 108 tags |
 | AC-V4.3 | The traceability matrix is generated, not written by hand | `head -8 docs/spec/TRACEABILITY.md` | The file names `scripts/build-traceability.sh` as its generator and carries the note "do not edit by hand" | ✅ met |
 | AC-V4.4 | No requirement of the matrix has no proof | `./scripts/build-traceability.sh --check` | Exit 0; the summary reports 0 rows without a proof | ✅ met — 58 automated, 25 device, 13 gate, 8 command, 4 excluded, 0 without |

@@ -79,9 +79,9 @@ app/src/main/kotlin/com/phairplay/
 The JVM test module lives outside the app: `test-runner/` — see
 [`TESTING.md`](TESTING.md).
 
-The production tree holds **135 Kotlin files** (134 in `main`, one in the
-`firetv` source set); the test tree under `app/src/test/kotlin/` holds **85**
-more — 79 test classes and six shared helpers.
+The production tree holds **137 Kotlin files** (136 in `main`, one in the
+`firetv` source set); the test tree under `app/src/test/kotlin/` holds **88**
+more — 82 test classes and six shared helpers.
 
 ---
 
@@ -621,9 +621,9 @@ behaviour — which is necessary for compatibility.
 ## What is not proven yet
 
 The architecture above describes the **code**. It does not describe a measured
-behaviour on a television: **no device test has ever been executed** — 0 of the
-16 cases of [`guides/DEVICE_TEST_PLAN.md`](guides/DEVICE_TEST_PLAN.md) have
-been run. The DLNA media path in particular is unproven on a real device, and
+behaviour on a television: **no device test has ever been executed** — 0 of the 21 device
+procedures (the 16 cases of [`guides/DEVICE_TEST_PLAN.md`](guides/DEVICE_TEST_PLAN.md)
+plus DT-17 … DT-21) have been run. The DLNA media path in particular is unproven on a real device, and
 the cleartext `http://` fetch it needs is probably blocked by the platform
 default on API 35 (no `network_security_config.xml` exists).
 
