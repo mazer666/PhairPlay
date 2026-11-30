@@ -64,6 +64,35 @@ apk_signer_sha256() {
         | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1
 }
 
+# Copies the SBOM of this build into the artefact directory.
+#
+# WHY the fallback: the SBOM is built **before** the version is bumped, so its
+# file name carries the version of the *previous* release. A directory that only
+# looks for the file of the new version would ship without its SBOM — and the
+# SBOM is the document that says what is inside the binaries that are shipped
+# next to it. The newest file of the SBOM directory is the one of this build:
+# the supply-chain step runs before everything else and dies when it cannot
+# build it.
+#
+# @param version    The version of the release.
+# @param dir        The artefact directory.
+# @param sbom_dir   Where the SBOM files are (default: dist/sbom of the repo).
+artifacts_copy_sbom() {
+    local version="$1" dir="$2" sbom_dir="${3:-$REPO_ROOT/dist/sbom}" sbom_source=""
+    if [ -f "$sbom_dir/phairplay-$version-sbom.cdx.json" ]; then
+        sbom_source="$sbom_dir/phairplay-$version-sbom.cdx.json"
+    else
+        sbom_source=$(ls -t "$sbom_dir"/phairplay-*-sbom.cdx.json 2>/dev/null | head -1)
+    fi
+    if [ -z "$sbom_source" ] || [ ! -f "$sbom_source" ]; then
+        yellow "No SBOM was found in $sbom_dir — the artefact directory ships without it."
+        return 0
+    fi
+    mkdir -p "$dir/sbom"
+    cp "$sbom_source" "$dir/sbom/phairplay-$version-sbom.cdx.json"
+    green "SBOM: $(basename "$sbom_source") -> sbom/phairplay-$version-sbom.cdx.json"
+}
+
 # Writes the checksum file of a directory.
 artifacts_write_checksums() {
     local dir="$1" file
@@ -330,10 +359,7 @@ cmd_build_artifacts() {
     cp "$googletv_aab_source" "$dir/PhairPlay-$VERSION_NUMBER-GoogleTV.aab"
     # The SBOM of this build belongs to the artefacts: it says what is inside
     # the binaries that are shipped next to it.
-    if [ -f "$REPO_ROOT/dist/sbom/phairplay-$VERSION_NUMBER-sbom.cdx.json" ]; then
-        mkdir -p "$dir/sbom"
-        cp "$REPO_ROOT/dist/sbom/phairplay-$VERSION_NUMBER-sbom.cdx.json" "$dir/sbom/"
-    fi
+    artifacts_copy_sbom "$VERSION_NUMBER" "$dir"
     artifacts_write_third_party_notices "$VERSION_NUMBER" "$dir"
     artifacts_write_source_archive "$VERSION_NUMBER" "$dir"
     artifacts_write_provenance "$VERSION_NUMBER" "$dir" "$dir/BUILD-PROVENANCE.txt"

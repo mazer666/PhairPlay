@@ -302,6 +302,10 @@ jobs:
       - name: Prove that the dependency gate can turn red
         run: ./scripts/test-check-dependencies.sh
 
+      # The artefact directory of a release must not quietly lose the SBOM.
+      - name: Prove that the artefact directory keeps its SBOM
+        run: ./scripts/test-release-artifacts.sh
+
       # The SBOM is kept for 30 days, so that the state of the supply chain
       # of a build can still be looked at when a release is prepared.
       - name: Upload the SBOM

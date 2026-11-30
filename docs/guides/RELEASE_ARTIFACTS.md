@@ -19,16 +19,26 @@ effect of a build.
 ## 1. What the build act produces
 
 ```
-dist/release/v1.0.0-alpha.8/
-├── PhairPlay-1.0.0-alpha.8-GoogleTV.apk    the signed Google TV app
-├── PhairPlay-1.0.0-alpha.8-FireTV.apk      the signed Fire TV app
-├── PhairPlay-1.0.0-alpha.8-GoogleTV.aab    the signed bundle for the Play Store
-├── PhairPlay-1.0.0-alpha.8-source.tar.gz    the source of exactly that commit
+dist/release/v1.0.0-alpha.9/
+├── PhairPlay-1.0.0-alpha.9-GoogleTV.apk    the signed Google TV app
+├── PhairPlay-1.0.0-alpha.9-FireTV.apk      the signed Fire TV app
+├── PhairPlay-1.0.0-alpha.9-GoogleTV.aab    the signed bundle for the Play Store
+├── PhairPlay-1.0.0-alpha.9-source.tar.gz    the source of exactly that commit
 ├── release-manifest.json                    the machine-readable description
 ├── SHA256SUMS                               the checksum of every file above
 ├── BUILD-PROVENANCE.txt                     which commit, which toolchain
-└── VERIFICATION.md                          what was checked — and what was not
+├── VERIFICATION.md                          what was checked — and what was not
+├── THIRD-PARTY-NOTICES.md                   which third-party code is inside
+└── sbom/
+    └── phairplay-1.0.0-alpha.9-sbom.cdx.json  what is inside the binaries
 ```
+
+The SBOM of the dependencies is written into the directory as well, because it
+says what is **inside** the binaries that are shipped next to it. It is built
+before the version is bumped, so the file of the build carries the name of the
+previous release — the copy into the directory renames it to the version of
+the release. `scripts/test-release-artifacts.sh` proves that the directory
+does not lose it.
 
 ### `release-manifest.json`
 
