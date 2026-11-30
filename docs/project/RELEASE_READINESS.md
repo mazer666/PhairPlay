@@ -3,22 +3,20 @@
 **Version:** 2.2
 **Prepared by:** Project Manager
 **Date:** 2026-11-13 (re-measured), first measured 2026-11-05 at 15:58 / 16:10 / 17:20
-**Measured on:** commit `bdc51c8` (branch `main`), release tag `v1.0.0-alpha.7`
+**Measured on:** commit `babf73c` (branch `main`), release tag `v1.0.0-alpha.9`
 **Supersedes:** revision 2.1 of 2026-11-05 and revision 1.0 of 2026-10-24,
 which was written against the commits `2267672` / `51933eb`, the version
 `1.0.0-beta.3` and a device test plan with 15 cases. All of that is stale.
 
 > **What changed since revision 2.1 (measured 2026-11-13).**
 >
-> 1. **The release `v1.0.0-alpha.8` is published** — the tag and the release
->    notes went out on 2026-11-26, together with the fixes of the three open
->    television reports (issues #23, #24 and #25). **The signed APKs are not
->    attached yet**: they are built and uploaded by the release pipeline
->    (`./scripts/release.sh v1.0.0-alpha.8`), which replaces the notes of the
->    release with its own. The artefacts of the build from 2026-11-13 — the
->    manifest, the checksums, the SBOM and the third-party notices — are in
->    `dist/release/1.0.0-alpha.8/` of the build tree and are **older than the
->    published tag**: they do not contain the three fixes.
+> 1. **The release `v1.0.0-alpha.9` is published with its signed APKs** — the
+>    tag, the release notes and the three assets went out on 2026-11-30. The
+>    release carries the fix of the Back button (pull request #29): the
+>    television no longer loses its receiver when the user presses Back. The
+>    release before it, `v1.0.0-alpha.8` (2026-11-26), carried the fixes of
+>    the three open television reports (issues #23, #24 and #25) — its tag and
+>    its notes are published, **its signed APKs are not attached**.
 > 2. **The quality gate has eight checks**, not five: the secret scan, the
 >    dependency gate and the traceability check were added in the cycle of
 >    2026-11-05.
@@ -43,11 +41,11 @@ which was written against the commits `2267672` / `51933eb`, the version
 |---|---|---|
 | **Google Play — internal testing** | **CONDITIONAL GO** | The artefact is ready (a signed `.aab`, target API 35 ≥ the API 34 the TV rule asks for, 64-bit, 16 KB, the TV assets, a privacy policy that matches the manifest), but every declaration in *App content* is still empty and the foreground-service declaration needs a demonstration video that can only be recorded on a television. |
 | **Google Play — production** | **NO-GO** (as of 2026-11-05) | Three independent hard blocks: the closed test with 12 testers over 14 days cannot be compressed, 0 of 21 device procedures have been executed, and the Data Safety section and the foreground-service declaration are not filled in. |
-| **GitHub APK — direct distribution** | **GO** | The release `v1.0.0-alpha.7` is published with all three assets, the pipeline verifies the version inside the APK and its signature, and the release notes state the open limitations. |
+| **GitHub APK — direct distribution** | **GO** | The release `v1.0.0-alpha.9` is published with all three assets, the pipeline verifies the version inside the APK and its signature, and the release notes state the open limitations. |
 | **Amazon Fire TV** | **CONDITIONAL GO** (GitHub APK) + **one open owner decision** (store channel) | The `firetv` flavour builds, is signed and is published. The store question — Amazon Appstore or a second Play listing for `com.phairplay.firetv` — is undecided and is not a technical task. |
 
 **The shortest path to a first real device:** install
-`PhairPlay-1.0.0-alpha.7-GoogleTV.apk` on a Google TV from the GitHub release,
+`PhairPlay-1.0.0-alpha.9-GoogleTV.apk` on a Google TV from the GitHub release,
 record the foreground-service demonstration video with it, fill in the
 declarations, and start the internal test. The closed test can run in parallel
 — it only needs 12 people with a Google account, and its 14 days start on
@@ -59,13 +57,13 @@ their opt-in.
 
 | # | Fact | How it was measured |
 |---|---|---|
-| 1 | The release is published with three assets | GitHub API, `releases/tags/v1.0.0-alpha.7`: `PhairPlay-1.0.0-alpha.7-GoogleTV.apk` = **16 600 258 B**, `PhairPlay-1.0.0-alpha.7-FireTV.apk` = **11 668 733 B**, `PhairPlay-1.0.0-alpha.7-GoogleTV.aab` = **9 003 755 B**; `prerelease: true`, published `2026-11-02T20:00:26Z` |
+| 1 | The release is published with three assets **[2026-11-30]** | GitHub API, `releases/tags/v1.0.0-alpha.9`: `PhairPlay-1.0.0-alpha.9-GoogleTV.apk` = **16 617 678 B**, `PhairPlay-1.0.0-alpha.9-FireTV.apk` = **11 686 149 B**, `PhairPlay-1.0.0-alpha.9-GoogleTV.aab` = **9 015 117 B**; `prerelease: true`, published `2026-11-30T10:03:45Z`; the tag `v1.0.0-alpha.9` points at `babf73c` (the version bump), the version inside the APKs is `1.0.0-alpha.9-googletv` / `1.0.0-alpha.9-firetv` with `versionCode 12`, both signed by `CN=PhairPlay, O=PhairPlay, C=DE` |
 | 2 | The JVM suite is green with **671** tests **[2026-11-30]** | Measured on the run of 2026-11-30: 671 test cases in 76 test classes, 0 failures, 0 errors, 0 skipped (`test-runner/build/test-results/test/*.xml`). Derived from the sources: 710 `@Test` methods in `app/src/test/kotlin` minus the 39 methods of the six excluded classes (`test-runner/build.gradle.kts`, `exclude` block) = 671. The excluded classes are `MainActivityTest` (9), `MdnsServiceTest` (14), `VideoSubmissionTest` (5), `ServiceControllerTest` (4), `NetworkUtilsTest` (4), `ui/VideoAspectFitTest` (3). |
 | 3 | The repository gates are green **[2026-11-30]** | `./scripts/check-file-size.sh --ext .kt --ext .sh` → `267 file(s) checked, none above the hard limit of 550 lines, 0 warning(s) above the soft limit of 400 lines`; `check-kdoc-headers.sh` → `270 class declaration(s) checked`; `check-i18n-completeness.sh` → `129 key(s) … complete in 2 language(s)`; `check-docs-links.sh` → `459 internal link(s) resolve`; `check-privacy-policy.sh` → `OK: privacy policy check passed.`; `check-secrets.sh` → `427 file(s) scanned, no credential found`; `check-dependencies.sh` → `25 dependency/ies assessed, 2 waived`; `build-traceability.sh --check` → `111 requirement(s) … 0 without a proof`. **Local measurements** — the pipeline that runs them has no runner (row 3e). |
 | 3e | **The CI pipeline has never run [2026-11-13]** | `GET /repos/mazer666/PhairPlay/actions/runners` → `{"total_count": 0}`. Every `CI` run since 2026-11-02 ended in `cancelled` — the jobs were queued for 24 hours and never picked up. The `Lint` workflow runs on GitHub-hosted runners and is green. See [`../quality/CI-PIPELINE.md`](../quality/CI-PIPELINE.md). |
 | 3c | The DLNA scheme allowlist has been removed **[16:10]** | `DlnaMediaUri.validate()` delegates to `FetchableUrlPolicy` (`app/src/main/kotlin/com/phairplay/dlna/DlnaMediaUri.kt:62`), whose `FETCHABLE_SCHEMES = setOf("http", "https")` (`app/src/main/kotlin/com/phairplay/util/FetchableUrlPolicy.kt:57`) refuses everything else. The new `DlnaMediaUriAttackTest` (6 methods) proves that a `file://` URI never reaches the playback controller. R-03 and R-04 changed accordingly |
 | 3d | The native library check is wired into the pipeline **[2026-11-13]** | The CI job `native-libraries` builds both debug APKs and runs `scripts/check-native-libs.sh --require-zipalign` against them, and the self-test `scripts/test-check-native-libs.sh` proves the gate can turn red (10 cases). It runs in the same job as the self-test. |
-| 3f | The artefacts of `v1.0.0-alpha.8` are built, signed and verified, but **not published** **[2026-11-13]** | `dist/release/1.0.0-alpha.8/`: `PhairPlay-1.0.0-alpha.8-GoogleTV.apk` = 16 617 682 B, `PhairPlay-1.0.0-alpha.8-FireTV.apk` = 11 686 149 B, `PhairPlay-1.0.0-alpha.8-GoogleTV.aab` = 9 008 357 B, the source archive, `release-manifest.json` (`"publication": {"published": false}`), `SHA256SUMS` (verified with `sha256sum -c`: 8 of 8 OK), `BUILD-PROVENANCE.txt`, `VERIFICATION.md`, `THIRD-PARTY-NOTICES.md` and `sbom/phairplay-1.0.0-alpha.8-sbom.cdx.json`. No tag exists; `git tag` lists nothing above `v1.0.0-alpha.7`. |
+| 3f | The artefacts of `v1.0.0-alpha.9` are built, signed and **published** **[2026-11-30]** | The three assets of the release are the artefacts of this build (row 1). The build itself also wrote the SBOM of the dependencies to `dist/sbom/` and the dependency gate read it — the same SBOM, with the version of the build. The artefacts of `v1.0.0-alpha.8` (built on 2026-11-13, `dist/release/1.0.0-alpha.8/`) are **older than the published tag of alpha.8**: they do not contain the three fixes of the television reports. |
 | 4 | The build configuration meets the Play target requirements | `targetSdk = 35`, `compileSdk = 35` (`app/build.gradle.kts:24`, `:30`); the `googletv` flavour has `minSdk = 29` (`:60`) |
 | 5 | The bundle carries 32- and 64-bit native code | `abiFilters += setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")` (`app/build.gradle.kts:40-42`) |
 | 6 | The manifest declares the TV form factor correctly | `android.software.leanback` `required="true"`, `android.hardware.touchscreen` `required="false"` (`app/src/main/AndroidManifest.xml:91-96`), the `LEANBACK_LAUNCHER` category (`:163-168`), `android:banner="@drawable/app_banner"` (`:136`) |
