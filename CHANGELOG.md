@@ -12,6 +12,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [v1.0.0-alpha.9] — 2026-11-30
+
+> **What this release is.** The release that carries the fix of the Back button.
+> On a television, Back is the ordinary way out of an app — and pressing it
+> switched the whole receiver off: the activity was finished, the task was
+> removed, and `onTaskRemoved` then stopped every receiver, so the television
+> disappeared from every AirPlay and DLNA picker until someone opened the app
+> again ([pull request #29](https://github.com/mazer666/PhairPlay/pull/29),
+> reported on a Xiaomi TV Box S 2nd gen). Back now sends the app to the
+> background, as the Home button does, and the receiver keeps advertising. If a
+> session is on screen, Back still ends it, and the receiver advertises again.
+>
+> The release also carries the requirement baseline v4.2 (FR-77) and the device
+> procedure DT-21, which proves the behaviour on a television. **No device test
+> has been executed** — the release is an alpha, and the 21 device procedures are
+> still open.
+
 ### Fixed
 - **Pressing Back on the app's last screen switched the receiver off.** Back
   finished the activity, which removed the task, and `onTaskRemoved` then stopped
