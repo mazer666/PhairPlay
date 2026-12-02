@@ -12,6 +12,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The mirrored picture did not follow the rotation of the sender.** The receiver
+  advertises the AirPlay feature bit "Screen Rotate", but it kept the picture size of the
+  first configuration for the whole session: a sender that turned the phone announced the
+  new size in the SPS of the next keyframe, and the decoder ignored it — the picture
+  stayed stretched. The receiver now recognises the new SPS, rebuilds its decoder for the
+  new size and shows the picture in the new orientation. A broken SPS or a missing PPS
+  keeps the running decoder alive, because a decoder without a PPS shows nothing at all.
+  ([issue #30](https://github.com/mazer666/PhairPlay/issues/30))
+
+### Added
+- **Diagnostics for the rotation.** The debug overlay shows how many frames carried an SPS
+  in band and how often the picture size changed; the log names the old and the new size.
+  The device procedure DT-22 proves the behaviour on a television.
+
 ---
 
 ## [v1.0.0-alpha.9] — 2026-11-30

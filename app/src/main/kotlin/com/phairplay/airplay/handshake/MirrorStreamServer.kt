@@ -1,6 +1,8 @@
 package com.phairplay.airplay.handshake
 
 import android.view.Surface
+import com.phairplay.airplay.H264NalScanner
+import com.phairplay.airplay.H264SpsParser
 import com.phairplay.airplay.StreamStats
 import com.phairplay.airplay.VideoDecoder
 import com.phairplay.util.Logger
@@ -49,8 +51,18 @@ class MirrorStreamServer(
     @Volatile private var running = false
     @Volatile private var client: Socket? = null
     @Volatile private var decoder: VideoDecoder? = null   // owned by the decoder thread
-    private var lastSps: ByteArray? = null
-    private var lastPps: ByteArray? = null
+    // The picture configuration of the session (SPS/PPS) and the decision when the decoder
+    // has to be rebuilt for a new picture size — the sender may turn the phone (issue #30).
+    private val pictureConfig = MirrorPictureConfig {
+        try {
+            rebuildDecoder(surfaceProvider(), resync = false)
+        } catch (e: Exception) {
+            // A decoder that cannot be built must not end the session — the next keyframe
+            // carries the SPS again and the rebuild is retried.
+            StreamStats.videoError("reconfigure for the new picture size failed", e)
+            Logger.e("Mirror: rebuilding the decoder for the new picture size failed", e)
+        }
+    }
     // The Surface the current decoder was built against. The SurfaceView destroys its Surface when
     // the app backgrounds and creates a NEW one on return, so we watch for the identity changing
     // and rebuild the decoder — otherwise video stays black after foregrounding.
@@ -175,10 +187,11 @@ class MirrorStreamServer(
         val ppsLenOffset = 8 + spsSize + 1                   // skip the 1-byte PPS count
         val ppsSize = ((payload[ppsLenOffset].toInt() and 0xFF) shl 8) or
             (payload[ppsLenOffset + 1].toInt() and 0xFF)
-        MirrorFrameQueue.Config(
-            sps,
-            payload.copyOfRange(ppsLenOffset + 2, ppsLenOffset + 2 + ppsSize)
-        )
+        val pps = payload.copyOfRange(ppsLenOffset + 2, ppsLenOffset + 2 + ppsSize)
+        val size = H264SpsParser.parseResolution(sps)
+        Logger.i("Mirror: configuration record — SPS ${sps.size} B " +
+            "(${size?.let { "${it.first}x${it.second}" } ?: "unparsable"}), PPS ${pps.size} B")
+        MirrorFrameQueue.Config(sps, pps)
     } catch (e: Exception) {
         StreamStats.videoError("config parse failed", e)
         Logger.e("Mirror: failed to parse SPS/PPS", e); null
@@ -212,10 +225,18 @@ class MirrorStreamServer(
         // New SPS/PPS (or first config) — cache it and (re)build against the current surface.
         val d = decoder
         val surface = awaitSurface()
-        if (d != null && d.isHealthy && sps.contentEquals(lastSps) && pps.contentEquals(lastPps) &&
-            surface === configuredSurface) return
-        lastSps = sps
-        lastPps = pps
+        if (d != null && d.isHealthy && sps.contentEquals(pictureConfig.sps) &&
+            pps.contentEquals(pictureConfig.pps) && surface === configuredSurface) return
+        // A configuration with a different picture size means the sender turned the phone
+        // and announced the new size out of band (issue #30).
+        val oldSize = pictureConfig.sps?.let { H264SpsParser.parseResolution(it) }
+        val newSize = H264SpsParser.parseResolution(sps)
+        if (oldSize != null && newSize != null && oldSize != newSize) {
+            StreamStats.videoSpsChanges.incrementAndGet()
+            Logger.i("Mirror: the sender sent a new configuration — the picture size changed " +
+                "from ${oldSize.first}x${oldSize.second} to ${newSize.first}x${newSize.second}")
+        }
+        pictureConfig.configure(sps, pps)
         rebuildDecoder(surface)
     }
 
@@ -224,13 +245,17 @@ class MirrorStreamServer(
      * change (app background→foreground): releases the old decoder and resyncs at the next keyframe.
      * If the surface or config isn't available yet, leaves the decoder null and retries on a later
      * frame (frames are dropped until then).
+     *
+     * @param resync false when the frame that triggered the rebuild already is an IDR — the
+     *               fresh decoder decodes it right away instead of waiting for the next
+     *               keyframe (the in-band SPS of a rotation travels in front of an IDR).
      */
-    private fun rebuildDecoder(surface: Surface?) {
+    private fun rebuildDecoder(surface: Surface?, resync: Boolean = true) {
         decoder?.release()
         decoder = null
         configuredSurface = surface
-        val sps = lastSps ?: return
-        val pps = lastPps ?: return
+        val sps = pictureConfig.sps ?: return
+        val pps = pictureConfig.pps ?: return
         if (surface == null) {
             StreamStats.videoStage = "waiting surface"
             return
@@ -238,9 +263,13 @@ class MirrorStreamServer(
         val sc = MirrorCrypto.START_CODE
         StreamStats.videoRebuilds.incrementAndGet()
         decoder = VideoDecoder(surface).also { it.initialize(sc + sps, sc + pps, width, height) }
-        awaitingKeyframe = true                                // a fresh decoder must start at an IDR
-        StreamStats.videoRes = "${width}x${height}"
-        Logger.i("Mirror decoder (re)built for surface (sps=${sps.size}B pps=${pps.size}B)")
+        // A fresh decoder must start at an IDR — unless the frame that triggered the rebuild
+        // already is one (the in-band SPS of a rotation travels in front of an IDR).
+        awaitingKeyframe = resync
+        val size = H264SpsParser.parseResolution(sps)
+        StreamStats.videoRes = size?.let { "${it.first}x${it.second}" } ?: "${width}x${height}"
+        Logger.i("Mirror decoder (re)built for surface (sps=${sps.size}B pps=${pps.size}B " +
+            "${StreamStats.videoRes})")
     }
 
     private fun decodeFrame(annexB: ByteArray) {
@@ -257,8 +286,19 @@ class MirrorStreamServer(
             StreamStats.videoSkipped.incrementAndGet()
             return
         }
+        // A keyframe is the only frame that may carry a new configuration and the only one the
+        // decoder can resynchronise on — the check is done once and reused below.
+        val keyframe = isKeyframe(annexB)
+        // The sender may change the picture size in the middle of a session (the phone is
+        // rotated, issue #30). The new size travels in the SPS of the next keyframe.
+        if (keyframe && pictureConfig.apply(annexB)) {
+            d = decoder ?: run {
+                StreamStats.videoSkipped.incrementAndGet()
+                return
+            }
+        }
         if (!d.isHealthy) {                                    // error state — drop, await next config
-            if (!isKeyframe(annexB)) {
+            if (!keyframe) {
                 StreamStats.videoStage = "unhealthy: waiting IDR"
                 StreamStats.videoSkipped.incrementAndGet()
                 return
@@ -272,7 +312,7 @@ class MirrorStreamServer(
         if (awaitingKeyframe) {
             // After a dropped frame the stream is reference-broken; skip until the next IDR so we
             // don't feed the decoder predicted frames with missing references (which smear/blocky).
-            if (!isKeyframe(annexB)) {
+            if (!keyframe) {
                 StreamStats.videoStage = "waiting IDR"
                 StreamStats.videoSkipped.incrementAndGet()
                 return
@@ -288,7 +328,7 @@ class MirrorStreamServer(
             StreamStats.videoStage = "input dropped: waiting IDR"
             // Losing a new configuration's first IDR can freeze until the next rotation.
             // Retry it once on a fresh codec, with the current cached configuration.
-            if (isKeyframe(annexB)) {
+            if (keyframe) {
                 StreamStats.videoKeyframeRetries.incrementAndGet()
                 rebuildDecoder(liveSurface)
                 val fresh = decoder
@@ -301,18 +341,8 @@ class MirrorStreamServer(
     }
 
     /** True if the Annex-B frame contains an IDR NAL unit (type 5) — a decodable resync point. */
-    private fun isKeyframe(annexB: ByteArray): Boolean {
-        var i = 0
-        while (i + 3 < annexB.size) {
-            if (annexB[i].toInt() == 0 && annexB[i + 1].toInt() == 0 && annexB[i + 2].toInt() == 1) {
-                if ((annexB[i + 3].toInt() and 0x1F) == 5) return true   // IDR slice
-                i += 3
-            } else {
-                i++
-            }
-        }
-        return false
-    }
+    private fun isKeyframe(annexB: ByteArray): Boolean =
+        H264NalScanner.containsNal(annexB, H264NalScanner.NAL_SLICE_IDR)
 
     /** The streaming Surface appears shortly after CONNECTED is emitted; poll briefly. */
     private fun awaitSurface(): Surface? {

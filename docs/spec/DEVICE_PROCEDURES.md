@@ -14,7 +14,7 @@ Owner: product track (`docs/spec/`)
 >   [`../guides/DEVICE_TEST_PLAN.md`](../guides/DEVICE_TEST_PLAN.md) — the plan the
 >   owner runs on a Google TV and a Fire TV. That document belongs to the QA track
 >   and is not changed here.
-> * **DT-17 … DT-19** are defined **here**. They are the procedures that the
+> * **DT-17 … DT-22** are defined **here**. They are the procedures that the
 >   requirements of the v4.0 baseline needed and that the existing plan does not
 >   cover: the cleartext configuration of the LAN, the log of a release build and
 >   the installation from the store.
@@ -242,6 +242,46 @@ that pull request verified the first half on a Xiaomi TV Box S 2nd gen (LineageO
 24.0 / Android 17); the second half was not verified, because that launcher has no
 Recents screen.
 
+## DT-22 — The picture follows the rotation of the sender
+
+**Proves:** FR-78 — the receiver adopts the picture size that the sender announces in the
+middle of a session. The receiver advertises the AirPlay feature bit "Screen Rotate", so
+a sender may turn the picture at any time.
+
+**Why a device is needed:** the sender decides what it sends. Whether the new picture size
+arrives as a new configuration record or in band, in front of the next keyframe, can only
+be observed in the stream of a real sender — and only the hardware decoder of a television
+shows whether the rebuilt decoder really decodes the new size.
+
+**Preconditions:** a Google TV (or a Fire TV) with the release build installed; an iPhone
+in the same network; the debug overlay switched on in the settings; `adb` connected to
+the television.
+
+**Steps:**
+
+```bash
+# 1. start the app on the television and switch the debug overlay on
+adb shell am start -n com.phairplay.googletv/com.phairplay.MainActivity
+
+# 2. mirror the screen of the phone and turn the phone
+#    (the sender rotates the picture — watch the overlay)
+
+# 3. the log must name the old and the new picture size
+adb logcat -d | grep -E "changed the picture size|configuration record|in-band SPS"
+
+# 4. the overlay must show the new size and the number of the size changes
+```
+
+**Pass condition:** the picture on the television turns with the phone, it is neither
+stretched nor cropped, the log shows one line `the sender changed the picture size`, and
+the overlay shows `sizeChange 1` (or more) and the new size after `OUT`.
+
+**Not executed yet.** The procedure was written together with the fix of issue #30. The
+reporter of that issue was asked for a screenshot of the overlay and the log of a rotated
+session; the measurement is still open.
+
+---
+
 ---
 
 ## Summary
@@ -254,3 +294,4 @@ Recents screen.
 | DT-19 | the store installation and the in-app policy | FR-72, FR-73, NFR-21 | not executed — no internal track yet |
 | DT-20 | the advertisement of the receiver on Android 14 | FR-75, FR-76 | not executed — the reporter of issue #23 offered to run it |
 | DT-21 | Back keeps the receiver alive | FR-25 | not executed — the author of pull request #29 verified the first half on his own box |
+| DT-22 | The picture follows the rotation of the sender | FR-78 | not executed — the reporter of issue #30 was asked for the overlay and the log |

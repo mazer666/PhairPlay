@@ -1,8 +1,8 @@
 # PhairPlay – Requirements
 
-Version: 4.2
+Version: 4.3
 Status: Active
-Date: 2026-11-30
+Date: 2026-12-02
 
 > **Change log v4.0 (2026-11-05).** This is the **baseline of the project**: every
 > requirement now carries the eight attributes — identifier, description and
@@ -236,6 +236,10 @@ actually does — not what a Miracast sink would do.
 ### 1.20 The lifecycle of the app on the television (new in v4.2)
 
 - FR-77: The Back button of the app MUST NOT stop the receiver. *Rationale: on a television Back is the ordinary way out of an app — pressing it finished the activity, the task was removed, and `PhairPlayService.onTaskRemoved` then stopped every receiver, so the television disappeared from every AirPlay and DLNA picker until the app was opened again (pull request #29, reported on a Xiaomi TV Box S 2nd gen with LineageOS 24.0 / Android 17). Back MUST leave a sub-screen first, MUST end a running session, and otherwise MUST move the app to the background like the Home button does. The ways to stop the receiver — the buttons on the home screen, the action of the notification and the removal of the task — MUST stay available. **Class: INT — an internal project norm.** Implementation: `BackActionResolver` and `MainActivity.setupBackHandling()`. Proof: `BackActionResolverTest` — fourteen cases, including `back has no action that stops the receiver`.* · **INT**
+
+### 1.21 The picture of the mirror (new in v4.3)
+
+- FR-78: The receiver MUST adopt the picture size that the sender announces in the middle of a session. *Rationale: the receiver advertises the AirPlay feature bit "Screen Rotate" (see TECHNICAL_SPEC.md §8), so the sender turns the picture when the phone is rotated (issue #30, reported on an iPhone). The new picture size travels in the SPS — either in a new configuration record or in band, in front of the next keyframe — and a running MediaCodec never corrects the size of a decoder: it keeps the size of the first configuration it ever saw. The receiver MUST therefore recognise the new SPS and rebuild its decoder for it. The receiver MUST keep the running decoder when the new SPS is broken or when no PPS is available for the rebuild, because a decoder without a PPS shows nothing at all. **Class: INT — an internal project norm.** Implementation: `H264NalScanner`, `MirrorRotationPlan` and `MirrorStreamServer.applyInBandSps`. Proof: `H264NalScannerTest` and `MirrorRotationPlanTest` — nine cases, among them `a rotated picture without any PPS keeps the decoder`.* · **INT**
 
 
 ---
