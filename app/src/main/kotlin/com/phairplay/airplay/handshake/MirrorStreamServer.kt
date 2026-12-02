@@ -9,7 +9,6 @@ import com.phairplay.util.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.io.InputStream
 import java.net.ServerSocket
 import java.net.Socket
 
@@ -98,37 +97,20 @@ class MirrorStreamServer(
     private fun runReader() {
         try {
             Logger.i("MirrorStreamServer listening on data port $dataPort")
-            val socket = serverSocket.accept().also { client = it }
-            StreamStats.videoStage = "waiting config"
-            Logger.i("Mirror data connection from ${socket.inetAddress.hostAddress}")
-            val input = socket.getInputStream()
-            val header = ByteArray(128)
-            while (running && !socket.isClosed) {
-                if (!readFully(input, header, 128)) break
-                val payloadSize = leInt(header, 0)
-                val payloadType = leShort(header, 4) and 0xFF
-                if (payloadSize <= 0 || payloadSize > MAX_PAYLOAD) {
-                    Logger.w("Mirror: bad payloadSize=$payloadSize type=$payloadType — stopping")
-                    break
-                }
-                val payload = ByteArray(payloadSize)
-                if (!readFully(input, payload, payloadSize)) break
-                when (payloadType) {
-                    0 -> {
-                        StreamStats.videoReceived.incrementAndGet()
-                        // ALWAYS advance the AES-CTR keystream, in order, for every video payload —
-                        // skipping any packet desyncs the keystream and corrupts all later frames.
-                        val annexB = MirrorCrypto.avccToAnnexB(cipher.update(payload))
-                        if (annexB.isNotEmpty()) {
-                            enqueue(MirrorFrameQueue.Frame(annexB))
-                        } else {
-                            StreamStats.videoInvalid.incrementAndGet()
-                        }
-                    }
-                    1 -> parseConfig(payload)?.let { enqueue(it) }
-                    else -> Logger.v("Mirror: ignoring payload type $payloadType ($payloadSize B)")
-                }
-            }
+            MirrorDataConnection(
+                serverSocket = serverSocket,
+                cipher = cipher,
+                isRunning = { running },
+                onFrame = { annexB -> enqueue(MirrorFrameQueue.Frame(annexB)) },
+                onConfig = { payload -> parseConfig(payload)?.let { enqueue(it) } },
+                onReconnect = {
+                    // The frames of the closed connection are stale: the decoder resynchronises
+                    // at the next keyframe of the new connection.
+                    queue.clear()
+                    awaitingKeyframe = true
+                    StreamStats.videoStage = "reconnected"
+                },
+            ).run()
         } catch (e: Exception) {
             if (running) {
                 StreamStats.videoError("reader failed", e)
@@ -354,25 +336,7 @@ class MirrorStreamServer(
         return surfaceProvider()
     }
 
-    private fun readFully(input: InputStream, buf: ByteArray, len: Int): Boolean {
-        var read = 0
-        while (read < len) {
-            val n = input.read(buf, read, len - read)
-            if (n == -1) return false
-            read += n
-        }
-        return true
-    }
-
-    private fun leInt(b: ByteArray, off: Int): Int =
-        (b[off].toInt() and 0xFF) or ((b[off + 1].toInt() and 0xFF) shl 8) or
-            ((b[off + 2].toInt() and 0xFF) shl 16) or ((b[off + 3].toInt() and 0xFF) shl 24)
-
-    private fun leShort(b: ByteArray, off: Int): Int =
-        (b[off].toInt() and 0xFF) or ((b[off + 1].toInt() and 0xFF) shl 8)
-
     companion object {
-        private const val MAX_PAYLOAD = 8 * 1024 * 1024        // 8 MB sanity cap per frame
         private const val FRAME_INTERVAL_US = 1_000_000L / 60  // monotonic PTS hint (~60fps)
         private const val SURFACE_WAIT_TRIES = 50
         private const val SURFACE_WAIT_MS = 100L

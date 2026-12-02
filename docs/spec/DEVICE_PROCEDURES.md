@@ -269,12 +269,17 @@ adb shell am start -n com.phairplay.googletv/com.phairplay.MainActivity
 # 3. the log must name the old and the new picture size
 adb logcat -d | grep -E "changed the picture size|configuration record|in-band SPS"
 
+# 4. if the sender restarts the data connection, the log says so
+adb logcat -d | grep -E "the sender reconnected|no new data connection"
+
 # 4. the overlay must show the new size and the number of the size changes
 ```
 
 **Pass condition:** the picture on the television turns with the phone, it is neither
 stretched nor cropped, the log shows one line `the sender changed the picture size`, and
-the overlay shows `sizeChange 1` (or more) and the new size after `OUT`.
+the overlay shows `sizeChange 1` (or more) and the new size after `OUT`. If the sender
+restarts the data connection, the log shows `the sender reconnected` and the overlay
+shows `reconnect 1` — the picture must survive that as well.
 
 **Not executed yet.** The procedure was written together with the fix of issue #30. The
 reporter of that issue was asked for a screenshot of the overlay and the log of a rotated
