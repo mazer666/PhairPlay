@@ -43,6 +43,11 @@ object StreamStats {
     val videoInvalid = AtomicLong()
     val videoConfigs = AtomicLong()
     val videoErrors = AtomicLong()
+
+    // Rotation diagnosis (issue #30): the frames that carried an SPS in band, and the number
+    // of times the picture size changed — out of band (a new configuration record) or in band.
+    val videoInBandSps = AtomicLong()
+    val videoSpsChanges = AtomicLong()
     @Volatile var videoStage = "waiting"
     @Volatile var videoCodec = "—"
     @Volatile var videoConfig = "—"
@@ -95,7 +100,8 @@ object StreamStats {
         videoWidth = 0; videoHeight = 0
         listOf(videoReceived, videoSubmitted, videoOutput, videoPresented, videoTextureUpdates, videoInputMiss,
             videoInputRetries, videoRebuilds, videoKeyframeRetries,
-            videoSkipped, videoInvalid, videoConfigs, videoErrors).forEach { it.set(0) }
+            videoSkipped, videoInvalid, videoConfigs, videoErrors,
+            videoInBandSps, videoSpsChanges).forEach { it.set(0) }
         videoStage = "waiting"; videoCodec = "—"; videoConfig = "—"
         videoSurface = "—"; videoLastError = "—"
         resetRateSample = true
@@ -114,6 +120,7 @@ object StreamStats {
             "skip ${videoSkipped.get()}  invalid ${videoInvalid.get()}  config ${videoConfigs.get()}\n" +
             "state $videoStage  codec $videoCodec\n" +
             "SPS $videoConfig  OUT ${videoWidth}x$videoHeight\n" +
+            "inband SPS ${videoInBandSps.get()}  sizeChange ${videoSpsChanges.get()}\n" +
             "surface $videoSurface\n" +
             "errors ${videoErrors.get()}  $videoLastError\n" +
             "AUDIO " + (if (audioActive) "on  q $audioQueue  dup $audioDupPct%" else "off")

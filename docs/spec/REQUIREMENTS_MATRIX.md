@@ -1,8 +1,8 @@
 # PhairPlay – Requirements Baseline Matrix (v4.1)
 
-Version: 4.2
+Version: 4.3
 Status: Active
-Date: 2026-11-30
+Date: 2026-12-02
 Owner: product track (`docs/spec/`)
 
 > **What this document is.** The machine-readable baseline of
@@ -252,6 +252,12 @@ $ find app/src/main -name "*.kt" | xargs wc -l | sort -rn | head -1
 | ID | Requirement | Why | Class + Source | Acceptance criterion | Owner | Verification | Artefact | Status |
 |---|---|---|---|---|---|---|---|---|
 | FR-77 | The Back button of the app does not stop the receiver | On a television Back is the ordinary way out of an app; finishing the activity removed the task and `onTaskRemoved` stopped every receiver, so the device vanished from every AirPlay and DLNA picker until the app was opened again (pull request #29) | INT `PROJ-NORM` | A sub-screen is left first; a running session is ended; otherwise the app moves to the background; no action of the button stops the receiver | `MainActivity.kt`, `BackActionResolver.kt` | `BackActionResolverTest` — fourteen cases, including `back has no action that stops the receiver` → **DT-21** | `BackActionResolver.resolve()` | ✅ code + test green — the device test DT-21 is open |
+
+### 1.21 New in v4.3 — the picture of the mirror
+
+| ID | Requirement | Why | Class + Source | Acceptance criterion | Owner | Verification | Artefact | Status |
+|---|---|---|---|---|---|---|---|---|
+| FR-78 | The receiver adopts the picture size that the sender announces in the middle of a session | The receiver advertises the AirPlay feature bit "Screen Rotate", so the sender turns the picture when the phone is rotated; the new size travels in the SPS and a running MediaCodec never corrects the size of a decoder (issue #30) | INT `PROJ-NORM` | A keyframe with a new picture size rebuilds the decoder; a broken SPS or a missing PPS keeps the running decoder | `airplay/H264NalScanner.kt`, `airplay/handshake/MirrorRotationPlan.kt`, `airplay/handshake/MirrorStreamServer.kt` | `H264NalScannerTest` (12), `MirrorRotationPlanTest` (9) → **DT-22** | `MirrorRotationPlan.plan()` | ✅ code + test green — the device test DT-22 is open |
 
 ---
 

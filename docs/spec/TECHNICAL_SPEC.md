@@ -456,7 +456,7 @@ The `features` TXT record is a bitmask that tells macOS which AirPlay capabiliti
 | 1 | Photo | ✅ Supported | JPEG/PNG via `/photo` endpoint — see §9 |
 | 2 | VideoFairPlay | ❌ Not supported | Requires Apple FPS license — see §11 |
 | 5 | Screen | ✅ Supported | Screen mirroring |
-| 6 | Screen Rotate | ✅ Supported | Landscape/portrait |
+| 6 | Screen Rotate | ✅ Supported | Landscape/portrait — the receiver adopts the picture size the sender announces (FR-78) |
 | 7 | Audio | ✅ Supported | ALAC / AAC-LC / AAC-ELD / LPCM |
 | 9 | AudioRedundant | ✅ Supported | |
 | 14 | AudioSyncedVideo | ✅ Supported | A/V sync via NTP |
