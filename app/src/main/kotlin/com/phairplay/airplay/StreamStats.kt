@@ -48,6 +48,9 @@ object StreamStats {
     // of times the picture size changed — out of band (a new configuration record) or in band.
     val videoInBandSps = AtomicLong()
     val videoSpsChanges = AtomicLong()
+
+    // How often the sender closed the data connection and opened a new one (issue #30).
+    val videoReconnects = AtomicLong()
     @Volatile var videoStage = "waiting"
     @Volatile var videoCodec = "—"
     @Volatile var videoConfig = "—"
@@ -101,7 +104,7 @@ object StreamStats {
         listOf(videoReceived, videoSubmitted, videoOutput, videoPresented, videoTextureUpdates, videoInputMiss,
             videoInputRetries, videoRebuilds, videoKeyframeRetries,
             videoSkipped, videoInvalid, videoConfigs, videoErrors,
-            videoInBandSps, videoSpsChanges).forEach { it.set(0) }
+            videoInBandSps, videoSpsChanges, videoReconnects).forEach { it.set(0) }
         videoStage = "waiting"; videoCodec = "—"; videoConfig = "—"
         videoSurface = "—"; videoLastError = "—"
         resetRateSample = true
@@ -118,9 +121,10 @@ object StreamStats {
             "q $videoQueue  queueDrop $videoDropPct%  inputMiss ${videoInputMiss.get()}\n" +
             "inputRetry ${videoInputRetries.get()}  rebuild ${videoRebuilds.get()}  IDRretry ${videoKeyframeRetries.get()}\n" +
             "skip ${videoSkipped.get()}  invalid ${videoInvalid.get()}  config ${videoConfigs.get()}\n" +
+            "reconnect ${videoReconnects.get()}  sizeChange ${videoSpsChanges.get()}\n" +
             "state $videoStage  codec $videoCodec\n" +
             "SPS $videoConfig  OUT ${videoWidth}x$videoHeight\n" +
-            "inband SPS ${videoInBandSps.get()}  sizeChange ${videoSpsChanges.get()}\n" +
+            "inband SPS ${videoInBandSps.get()}\n" +
             "surface $videoSurface\n" +
             "errors ${videoErrors.get()}  $videoLastError\n" +
             "AUDIO " + (if (audioActive) "on  q $audioQueue  dup $audioDupPct%" else "off")

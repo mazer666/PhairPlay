@@ -20,12 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stayed stretched. The receiver now recognises the new SPS, rebuilds its decoder for the
   new size and shows the picture in the new orientation. A broken SPS or a missing PPS
   keeps the running decoder alive, because a decoder without a PPS shows nothing at all.
+  A sender that restarts the data connection — which it may do when it changes the picture
+  size — no longer ends the mirror: the receiver waits for the new connection and
+  resynchronises at the next keyframe.
   ([issue #30](https://github.com/mazer666/PhairPlay/issues/30))
 
 ### Added
 - **Diagnostics for the rotation.** The debug overlay shows how many frames carried an SPS
-  in band and how often the picture size changed; the log names the old and the new size.
-  The device procedure DT-22 proves the behaviour on a television.
+  in band, how often the picture size changed and how often the sender opened the data
+  connection again; the log names the old and the new size. The device procedure DT-22
+  proves the behaviour on a television.
 
 ---
 
