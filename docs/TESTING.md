@@ -8,7 +8,7 @@ Two test worlds exist in this project, and they answer different questions:
 | World | Question it answers | Command |
 |---|---|---|
 | **The JVM suite** | Does the protocol logic behave? | `./gradlew :test-runner:test` |
-| **The device plan** | Does it work on a television? | [`guides/DEVICE_TEST_PLAN.md`](guides/DEVICE_TEST_PLAN.md) — **0 of the 21 device procedures have been executed** |
+| **The device plan** | Does it work on a television? | [`guides/DEVICE_TEST_PLAN.md`](guides/DEVICE_TEST_PLAN.md) — **0 of the 22 device procedures have been executed** |
 
 If you only remember one thing: the JVM suite is green, and **no television has
 ever talked to PhairPlay**.
@@ -254,7 +254,7 @@ by the KDoc header of the class that contains it).
 | **The MediaCodec submission path** | `VideoSubmissionTest` is excluded from the JVM module on purpose | the APK build + a device test |
 | **The mDNS registration** | `MdnsServiceTest` is excluded — `NsdManager` needs JNI | the AirPlay picker of a real sender (DT-03) |
 | **The Activity, the notification, the settings persistence** | AndroidX Leanback, `NotificationCompat` and DataStore are not on the classpath | the device plan (DT-01, DT-13, DT-14) |
-| **Every behaviour of the television** | No frame, no surface, no speaker, no system UI, no LAN | the device plan — **0 of the 21 device procedures executed** |
+| **Every behaviour of the television** | No frame, no surface, no speaker, no system UI, no LAN | the device plan — **0 of the 22 device procedures executed** |
 | **The cleartext `http://` media fetch** | The platform's cleartext policy is a device decision; no `network_security_config.xml` exists | a device test on API 35 (DT-09 / DT-10) |
 | **The aspect-fit arithmetic** | `VideoAspectFitTest` sits in the excluded `ui` package of the test tree and never runs (§1.3) | a narrow fix of the exclusion, then the suite |
 
@@ -268,9 +268,9 @@ consistent; it says nothing about the television.
 The authoritative list of everything that needs hardware is
 [`guides/DEVICE_TEST_PLAN.md`](guides/DEVICE_TEST_PLAN.md): **16 cases**
 (DT-01 … DT-16), each with a copy-pasteable script, a time limit and an
-evidence requirement. The product track adds five more in
-[`spec/DEVICE_PROCEDURES.md`](spec/DEVICE_PROCEDURES.md) (DT-17 … DT-21) —
-**21 device procedures** in all.
+evidence requirement. The product track adds six more in
+[`spec/DEVICE_PROCEDURES.md`](spec/DEVICE_PROCEDURES.md) (DT-17 … DT-22) —
+**22 device procedures** in all.
 
 | Case | What it proves |
 |---|---|
@@ -290,7 +290,7 @@ evidence requirement. The product track adds five more in
 | DT-14 | The notification and its actions |
 | DT-15 | Debug overlay and stability under load |
 
-**Status: 0 of the 21 device procedures have been executed.** No television was available, so
+**Status: 0 of the 22 device procedures have been executed.** No television was available, so
 every acceptance criterion that needs hardware is still open. The acceptance
 records in [`acceptance/`](acceptance/) mark each criterion as *proven by a
 test*, *proven on the code* or *still open*.

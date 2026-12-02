@@ -12,6 +12,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [v1.0.0-alpha.10] — 2026-12-02
+
+> **What this release is.** The release that carries the rotation of the mirrored
+> picture. The receiver advertises the AirPlay feature bit "Screen Rotate", so the sender
+> turns the picture when the phone is rotated — and the receiver kept the picture size of
+> the first configuration for the whole session
+> ([issue #30](https://github.com/mazer666/PhairPlay/issues/30), reported on an iPhone).
+> The receiver now recognises the new picture size in the SPS of the next keyframe,
+> rebuilds its decoder for it and shows the picture in the new orientation. A sender that
+> restarts the data connection — which it may do when it changes the picture size — no
+> longer ends the mirror.
+>
+> The release carries the requirement baseline v4.3 (FR-78) and the device procedure
+> DT-22, which proves the behaviour on a television. **No device test has been
+> executed** — the release is an alpha, and the 22 device procedures are still open.
+
 ### Fixed
 - **The mirrored picture did not follow the rotation of the sender.** The receiver
   advertises the AirPlay feature bit "Screen Rotate", but it kept the picture size of the

@@ -171,7 +171,7 @@ this one, you have to uninstall it first.
 
 ## What is not on this list, and why
 
-* **The device test plan** — it is a separate document with 16 cases, and the product track adds five more (21 device procedures in all)
+* **The device test plan** — it is a separate document with 16 cases, and the product track adds five more (22 device procedures in all)
   (`docs/guides/DEVICE_TEST_PLAN.md`). It is step 6.3 in practice; the
   hardware has to exist before anything else on this list can be finished.
 * **The Amazon Appstore submission** — it is a separate process with its own

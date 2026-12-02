@@ -32,7 +32,7 @@ constraint that every change is reviewed against.
 | Source root | `app/src/main/kotlin/com/phairplay/` |
 | Test roots | `app/src/test/kotlin/com/phairplay/` (JVM), `test-runner/src/` (CI protocol suite), `app/src/androidTest/kotlin/com/phairplay/` (device) |
 | Licence | Apache 2.0 — see [`LICENSE`](LICENSE) |
-| Current version | `1.0.0-alpha.9` published (2026-11-30) — the signed APKs of both flavours and the Play bundle are attached to the release (see [`CHANGELOG.md`](CHANGELOG.md)) |
+| Current version | `1.0.0-alpha.10` published (2026-12-02) — it carries the fix of the rotation of the mirrored picture; the signed APKs of both flavours are attached by the owner's release script (see [`CHANGELOG.md`](CHANGELOG.md)) |
 
 ---
 
