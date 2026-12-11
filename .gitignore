@@ -82,3 +82,6 @@ device-test-logs/
 # Python helpers under tools/
 __pycache__/
 *.pyc
+
+# Local release build output (APK and notes for manual publication)
+/dist/
