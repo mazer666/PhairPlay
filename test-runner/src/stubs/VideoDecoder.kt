@@ -20,7 +20,11 @@ class VideoDecoder(
     stableMirrorPacing: Boolean = false,
     playoutBufferNanos: Long = 60_000_000L,
     mirrorPresentationOriginNanos: Long? = null,
+    lowLatencyDecoder: Boolean = false,
 ) {
+
+    // Matches the real 3.9 VideoDecoder API used by MirrorStreamServer's adaptive queue wait.
+    val hasPendingOutput: Boolean = false
 
     // Matches the real VideoDecoder API used by MirrorStreamServer (self-heal flag).
     var isHealthy = true

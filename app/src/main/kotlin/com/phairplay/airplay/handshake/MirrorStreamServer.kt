@@ -2,11 +2,13 @@ package com.phairplay.airplay.handshake
 
 import android.view.Surface
 import com.phairplay.airplay.AirPlayTrace
+import com.phairplay.airplay.MirrorDecoderTuning
 import com.phairplay.airplay.StreamStats
 import com.phairplay.airplay.VideoDecoder
 import com.phairplay.diagnostics.ActivityLog
 import com.phairplay.diagnostics.Severity
 import com.phairplay.util.Logger
+import com.phairplay.util.ThreadPriority
 import com.phairplay.settings.PlaybackProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,8 +80,9 @@ class MirrorStreamServer(
         running = true
         StreamStats.configureMirrorPacing(playbackProfile.bufferMillis != null, width, height)
         publishQueueStats()
-        scope.launch(Dispatchers.IO) { runReader() }
-        scope.launch(Dispatchers.IO) { runDecoder() }
+        // 3.9: both loops block for the whole session; run them at display priority.
+        scope.launch(Dispatchers.IO) { ThreadPriority.withPriority(ThreadPriority.DISPLAY) { runReader() } }
+        scope.launch(Dispatchers.IO) { ThreadPriority.withPriority(ThreadPriority.DISPLAY) { runDecoder() } }
     }
 
     fun stop() {
@@ -191,8 +194,11 @@ class MirrorStreamServer(
         if (payload.isEmpty()) return
         // ALWAYS consume the AES-CTR keystream in packet order, even if this access unit is later
         // rejected, too stale, or dropped while waiting for an IDR.
-        val annexB = MirrorCrypto.avccToAnnexB(cipher.update(payload))
-        if (annexB.isEmpty()) return
+        // 3.9: decrypt and convert inside the payload array this reader already allocated, instead
+        // of two further full-size copies per frame.
+        if (!MirrorCrypto.decryptInPlace(cipher, payload)) return
+        if (!MirrorCrypto.avccToAnnexBInPlace(payload)) return
+        val annexB = payload
 
         val arrivalNanos = System.nanoTime()
         val sample = timestampMapper.map(rawTimestamp, arrivalNanos)
@@ -350,7 +356,10 @@ class MirrorStreamServer(
     private fun runDecoder() {
         try {
             while (running) {
-                val frame = frameQueue.take(QUEUE_WAIT_MILLIS)
+                // 3.9: wake sooner while a decoded picture may be waiting inside the codec.
+                val frame = frameQueue.take(
+                    MirrorDecoderTuning.queueWaitMillis(decoder?.hasPendingOutput == true),
+                )
                 publishQueueStats()
                 if (frame == null) {
                     decoder?.drainOutput()
@@ -409,6 +418,7 @@ class MirrorStreamServer(
             mirrorPresentationOriginNanos = origin,
             stableMirrorPacing = playbackProfile.bufferMillis != null,
             playoutBufferNanos = (playbackProfile.bufferMillis ?: 60L) * 1_000_000L,
+            lowLatencyDecoder = playbackProfile.lowLatencyDecoder,
         ).also {
             it.initialize(startCode + config.sps, startCode + config.pps, width, height)
         }
@@ -554,7 +564,6 @@ class MirrorStreamServer(
     companion object {
         private const val MAX_PAYLOAD = 8 * 1024 * 1024 // 8 MB per-packet sanity cap
         private const val LOG_EVERY_FRAMES = 300L
-        private const val QUEUE_WAIT_MILLIS = 10L
         private const val SURFACE_WAIT_TRIES = 50
         private const val SURFACE_WAIT_MS = 100L
 

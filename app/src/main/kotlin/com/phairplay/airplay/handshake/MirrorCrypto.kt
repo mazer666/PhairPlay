@@ -45,8 +45,24 @@ object MirrorCrypto {
      * payloads where the length-prefixed NAL units do not consume the full packet (`i != data.size`).
      */
     fun avccToAnnexB(data: ByteArray): ByteArray {
-        if (data.size < 4) return ByteArray(0)
         val out = data.copyOf()
+        return if (avccToAnnexBInPlace(out)) out else ByteArray(0)
+    }
+
+    /**
+     * Same conversion as [avccToAnnexB], written into [data] itself (3.9).
+     *
+     * WHY: the mirror reader already owns a fresh payload array per access unit, so a second
+     * full-size copy per frame only fed the garbage collector on the 32-bit build. Four-byte AVCC
+     * lengths and Annex-B start codes are the same size, so only the prefixes change.
+     *
+     * The whole payload is validated before any byte is written: a rejected packet is returned
+     * unchanged and the caller drops it, exactly as an empty [avccToAnnexB] result was dropped.
+     *
+     * @return true when [data] now holds Annex-B; false for short, overflowing or truncated input.
+     */
+    fun avccToAnnexBInPlace(data: ByteArray): Boolean {
+        if (data.size < 4) return false
         var i = 0
         while (i <= data.size - 4) {
             val len = ((data[i].toInt() and 0xFF) shl 24) or
@@ -54,15 +70,34 @@ object MirrorCrypto {
                 ((data[i + 2].toInt() and 0xFF) shl 8) or
                 (data[i + 3].toInt() and 0xFF)
             i += 4
-            if (len <= 0 || len > data.size - i) return ByteArray(0)
-            // Four-byte AVCC lengths and Annex-B start codes have identical size. Replace only
-            // the prefix in one copy instead of streaming the entire frame through two buffers.
-            START_CODE.copyInto(out, i - 4)
+            if (len <= 0 || len > data.size - i) return false
             i += len
         }
-        if (i != data.size) return ByteArray(0)
-        return out
+        if (i != data.size) return false
+        i = 0
+        while (i < data.size) {
+            val len = ((data[i].toInt() and 0xFF) shl 24) or
+                ((data[i + 1].toInt() and 0xFF) shl 16) or
+                ((data[i + 2].toInt() and 0xFF) shl 8) or
+                (data[i + 3].toInt() and 0xFF)
+            START_CODE.copyInto(data, i)
+            i += 4 + len
+        }
+        return true
     }
+
+    /**
+     * Decrypts one mirror payload in place, consuming the CTR keystream in packet order (3.9).
+     *
+     * WHY: `Cipher.update(input)` allocated a second full-size array per frame. JCE documents
+     * `update(input, off, len, output, outOff)` as copy-safe when input and output are the same
+     * array, and AES/CTR/NoPadding emits exactly one output byte per input byte.
+     *
+     * @return false if the provider produced a different byte count (the frame must be dropped;
+     *   the caller then waits for the next keyframe, as for any other rejected access unit).
+     */
+    fun decryptInPlace(cipher: Cipher, payload: ByteArray): Boolean =
+        cipher.update(payload, 0, payload.size, payload, 0) == payload.size
 
     val START_CODE = byteArrayOf(0, 0, 0, 1)
 

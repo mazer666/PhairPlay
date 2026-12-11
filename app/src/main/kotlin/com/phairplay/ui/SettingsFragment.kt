@@ -186,7 +186,8 @@ class SettingsFragment : Fragment() {
                 val current = settingsRepository.settingsFlow.first().playbackProfile
                 val profiles = com.phairplay.settings.PlaybackProfile.entries
                 val labels = intArrayOf(R.string.profile_legacy, R.string.profile_responsive,
-                    R.string.profile_balanced, R.string.profile_stable).map { getString(it) }.toTypedArray()
+                    R.string.profile_balanced, R.string.profile_stable,
+                    R.string.profile_low_latency).map { getString(it) }.toTypedArray()
                 AlertDialog.Builder(requireContext())
                     .setTitle(R.string.setting_playback_profile)
                     .setSingleChoiceItems(labels, profiles.indexOf(current)) { dialog, index ->

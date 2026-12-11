@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.9] — smoother mirroring and faster video start (device testing pending)
+
+### What changed
+
+- Mirroring frames are decrypted and converted in place, so Hearth no longer allocates two extra full-size copies of every video frame. This reduces memory churn and garbage-collection pauses during long sessions.
+- The mirroring decoder loop now waits 2 ms instead of 10 ms for the next frame while decoded frames are still coming out, so pictures reach the screen sooner. It still waits 10 ms when idle.
+- The mirroring decoder asks for input buffers sized to the actual picture instead of a fixed 8 MB each, which saves native memory on the 32-bit build.
+- The mirroring and audio loops run at raised thread priority while a session is active, so other work on the TV is less likely to delay frames or audio. The AAC audio decoder also asks for real-time scheduling, and falls back to the 3.8 settings if the TV refuses.
+- YouTube, Rumble and Safari video start with a higher first quality guess on Ethernet and Wi-Fi, and keep a smaller buffer between downloads. Start-up and rebuffer thresholds are unchanged.
+- New experimental **Low-latency decoder** playback profile. It asks the TV's decoder for its low-latency mode where supported and falls back step by step to the normal settings. The default profile does not use it.
+
+### Before you install
+
+- **None of these changes has been tested on a TV yet.** Automated checks passed, but no speed or latency improvement has been measured. If mirroring, rotation, audio or URL video gets worse, reinstall 3.8 and send a log.
+- **Leftward landscape rotation can still appear upside down.** This 3.8 known issue is unchanged.
+- Install over your existing Hearth app to keep settings. This is the same **ARMv7 (32-bit)** Google TV build for Android TV 10 or newer, with the same package and signing certificate.
+
 ## [3.8] — simpler Activity log and clearer release notes
 
 ### What changed

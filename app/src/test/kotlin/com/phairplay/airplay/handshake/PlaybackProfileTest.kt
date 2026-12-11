@@ -25,4 +25,11 @@ class PlaybackProfileTest {
                     maxLeadNanos = 150_000_000L).action)
         }
     }
+
+    @Test fun `low-latency profile is opt-in, unbuffered and the only one asking for decoder flags`() {
+        assertEquals(PlaybackProfile.LOW_LATENCY, PlaybackProfile.fromStored(PlaybackProfile.LOW_LATENCY.name))
+        assertNull(PlaybackProfile.LOW_LATENCY.bufferMillis)
+        assertTrue(PlaybackProfile.LOW_LATENCY.lowLatencyDecoder)
+        assertEquals(listOf(PlaybackProfile.LOW_LATENCY), PlaybackProfile.entries.filter { it.lowLatencyDecoder })
+    }
 }

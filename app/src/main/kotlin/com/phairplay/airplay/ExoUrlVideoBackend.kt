@@ -14,10 +14,12 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import com.phairplay.util.Logger
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -83,6 +85,23 @@ internal class ExoUrlVideoBackend(
 
     private val player: ExoPlayer = ExoPlayer.Builder(context)
         .setRenderersFactory(DefaultRenderersFactory(context).setEnableDecoderFallback(true))
+        // 3.9: TV-sized buffer floor and first bitrate guess (see UrlPlaybackTuning).
+        .setLoadControl(
+            DefaultLoadControl.Builder()
+                .setBufferDurationsMs(
+                    UrlPlaybackTuning.MIN_BUFFER_MS,
+                    UrlPlaybackTuning.MAX_BUFFER_MS,
+                    UrlPlaybackTuning.BUFFER_FOR_PLAYBACK_MS,
+                    UrlPlaybackTuning.BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+                )
+                .build(),
+        )
+        .setBandwidthMeter(
+            DefaultBandwidthMeter.Builder(context)
+                .setInitialBitrateEstimate(C.NETWORK_TYPE_ETHERNET, UrlPlaybackTuning.INITIAL_BITRATE_ETHERNET)
+                .setInitialBitrateEstimate(C.NETWORK_TYPE_WIFI, UrlPlaybackTuning.INITIAL_BITRATE_WIFI)
+                .build(),
+        )
         .build()
         .also { exo ->
             try {

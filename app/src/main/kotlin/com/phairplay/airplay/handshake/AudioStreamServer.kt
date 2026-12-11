@@ -10,6 +10,7 @@ import android.media.MediaFormat
 import com.phairplay.airplay.StreamStats
 import com.phairplay.airplay.AudioTrackDiagnostics
 import com.phairplay.util.Logger
+import com.phairplay.util.ThreadPriority
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -130,7 +131,8 @@ class AudioStreamServer(
             CT_AAC_ELD -> "AAC-ELD"
             else -> "ct=$codecType"
         } + " ${sampleRate / 1000}k"
-        scope.launch(Dispatchers.IO) { runPlayback() }   // decode + play (may block on AudioTrack)
+        // decode + play (may block on AudioTrack); 3.9 runs it at urgent-audio priority.
+        scope.launch(Dispatchers.IO) { ThreadPriority.withPriority(ThreadPriority.URGENT_AUDIO) { runPlayback() } }
         scope.launch(Dispatchers.IO) { runReceive() }    // drain socket fast (never blocks on audio)
         scope.launch(Dispatchers.IO) { runControl() }    // capture sender addr + handle resend replies
     }
@@ -418,14 +420,29 @@ class AudioStreamServer(
         val profile = if (isAacLc) MediaCodecInfo.CodecProfileLevel.AACObjectLC
                       else MediaCodecInfo.CodecProfileLevel.AACObjectELD
         val asc = if (isAacLc) buildAacLcAsc(sampleRate, channels) else buildAacEldAsc(sampleRate, channels)
-        val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, channels).apply {
-            setInteger(MediaFormat.KEY_AAC_PROFILE, profile)
-            setByteBuffer("csd-0", ByteBuffer.wrap(asc))
+        fun aacFormat(realtime: Boolean) =
+            MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, channels).apply {
+                setInteger(MediaFormat.KEY_AAC_PROFILE, profile)
+                setByteBuffer("csd-0", ByteBuffer.wrap(asc))
+                // 3.9: ask for real-time scheduling (0 = realtime). Codecs that reject the key
+                // fall back to the exact 3.8 format below.
+                if (realtime) setInteger(MediaFormat.KEY_PRIORITY, 0)
+            }
+        val aac = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        try {
+            aac.configure(aacFormat(realtime = true), null, null, 0)
+        } catch (e: Exception) {
+            Logger.w("Audio decoder rejected realtime priority, using 3.8 format: ${e.message}")
+            try {
+                aac.reset()
+                aac.configure(aacFormat(realtime = false), null, null, 0)
+            } catch (fallback: Exception) {
+                aac.release()
+                throw fallback
+            }
         }
-        codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_AAC).apply {
-            configure(format, null, null, 0)
-            start()
-        }
+        aac.start()
+        codec = aac
         Logger.i("Audio decoder: ${if (isAacLc) "AAC-LC" else "AAC-ELD"} ${sampleRate}Hz x$channels (ct=$codecType)")
     }
 

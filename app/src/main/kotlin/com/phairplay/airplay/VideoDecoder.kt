@@ -2,6 +2,7 @@ package com.phairplay.airplay
 
 import android.media.MediaCodec
 import android.media.MediaFormat
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
@@ -35,6 +36,9 @@ import com.phairplay.util.Logger
  *   decoder.decodeNalUnit(nalUnitBytes)                    // call for each video chunk
  *   decoder.release()                                       // call when done
  */
+/** Pending-output hint expiry: decoders may hold or drop frames without ever releasing them. */
+private const val PENDING_OUTPUT_WINDOW_NANOS = 100_000_000L
+
 class VideoDecoder(
     private val outputSurface: Surface,
     /** Enabled only for AirPlay mirroring; legacy media and ExoPlayer are never paced here. */
@@ -42,6 +46,11 @@ class VideoDecoder(
     playoutBufferNanos: Long = MirrorPlayoutClock.BUFFER_NANOS,
     /** Monotonic origin produced by MirrorTimestampMapper, or null before the first frame. */
     private val mirrorPresentationOriginNanos: Long? = null,
+    /**
+     * 3.9: try the Android low-latency key and realtime codec priority before the 3.8 format.
+     * Only the experimental "Low-latency decoder" playback profile enables it.
+     */
+    private val lowLatencyDecoder: Boolean = false,
 ) {
 
     // The underlying hardware decoder — null until initialize() is called
@@ -53,6 +62,20 @@ class VideoDecoder(
     )
     private val outputBufferInfo = MediaCodec.BufferInfo()
     private var inputLossReported = false
+
+    // 3.9: access units queued vs. output buffers released, so the decoder thread knows whether a
+    // finished picture may be waiting and should wake sooner. Touched only by the codec owner thread.
+    private var queuedInputs = 0L
+    private var releasedOutputs = 0L
+    private var lastQueuedNanos = 0L
+
+    /**
+     * True while an access unit was queued recently and its output has not been released yet.
+     * Decoders may hold or drop frames internally, so the hint expires 100 ms after the last input.
+     */
+    val hasPendingOutput: Boolean
+        get() = queuedInputs > releasedOutputs &&
+            System.nanoTime() - lastQueuedNanos < PENDING_OUTPUT_WINDOW_NANOS
 
     // Track whether the decoder has been initialized (to prevent double-init)
     @Volatile
@@ -111,48 +134,14 @@ class VideoDecoder(
         StreamStats.videoWidth = actualWidth
         StreamStats.videoHeight = actualHeight
 
-        // Create the MediaFormat that describes the H.264 stream to the hardware decoder
-        val format = MediaFormat.createVideoFormat(
-            MediaFormat.MIMETYPE_VIDEO_AVC,  // AVC = Advanced Video Coding = H.264
-            actualWidth,
-            actualHeight
-        ).apply {
-            // Provide SPS and PPS so MediaCodec can configure the hardware decoder.
-            // These are wrapped in ByteBuffers as required by the MediaCodec API.
-            setByteBuffer("csd-0", java.nio.ByteBuffer.wrap(spsBytes))  // SPS
-            setByteBuffer("csd-1", java.nio.ByteBuffer.wrap(ppsBytes))  // PPS
-            // Photo/video focus can produce much larger access units than an idle phone UI.
-            // Use the same bounded 8 MiB limit as the mirror packet reader, rather than a vendor's
-            // small default input allocation (BufferOverflow would lose references until an IDR).
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 8 * 1024 * 1024)
-            // NOTE: do NOT set KEY_MAX_WIDTH/HEIGHT here — this SoC's MStar decoder rejects
-            // adaptive playback (BadParameter / buffer-count failures) and produces banding.
-            // Resolution changes are handled by recreating the decoder in MirrorStreamServer.
-        }
-
-        // Create the hardware H.264 decoder.
-        // "video/avc" is the MIME type for H.264. Android will pick the best
-        // available hardware decoder for this format.
-        val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-        mediaCodec = codec
-        // Publish the real codec name for the overlay / activity log. "decoder: ready" alone hid
-        // which implementation (hardware OMX/Codec2 vs software) was actually in use, which is
-        // the first thing to check when frame pacing is poor on a specific TV.
-        StreamStats.decoderName = describeCodec(codec)
-
-        // Configure the decoder:
-        // - format: what the input will look like (H.264, width, height, SPS/PPS)
-        // - outputSurface: where decoded frames go (directly to screen — no intermediate copy)
-        // - crypto: null (we handle decryption before this point, if needed)
-        // - flags: 0 (0 = decoder mode; CONFIGURE_FLAG_ENCODE would be for encoding)
-        mediaCodec!!.configure(format, outputSurface, null, 0)
+        val codec = createConfiguredCodec(spsBytes, ppsBytes, actualWidth, actualHeight)
         // Count actual Surface presentations, not release calls (which may be batched or dropped).
         val callbacks = HandlerThread("HearthFrameStats").also { it.start() }
         frameCallbackThread = callbacks
         codec.setOnFrameRenderedListener({ activeCodec, _, renderNanos ->
             if (mediaCodec === activeCodec) StreamStats.noteFramePresented(renderNanos)
         }, Handler(callbacks.looper))
-        mediaCodec!!.start()
+        codec.start()
 
         isInitialized = true
         Logger.i("H.264 decoder initialized successfully")
@@ -220,6 +209,8 @@ class VideoDecoder(
                     presentationTimeUs,
                     0,
                 )
+                queuedInputs++
+                lastQueuedNanos = System.nanoTime()
                 releaseOutputBuffers(codec)
                 inputLossReported = false
                 true
@@ -274,6 +265,7 @@ class VideoDecoder(
                 // The decoder parsed the real size from the SPS — authoritative for aspect-fit.
                 publishOutputSize(codec.outputFormat)
             } else {
+                releasedOutputs++
                 val originNanos = mirrorPresentationOriginNanos
                 if (!stableMirrorPacing || originNanos == null) {
                     // Existing mirroring and legacy video render immediately unless Stable FPS was
@@ -308,6 +300,76 @@ class VideoDecoder(
             }
             outputBufferIndex = codec.dequeueOutputBuffer(bufferInfo, 0)
         }
+    }
+
+    /**
+     * Creates and configures the AVC decoder, trying the steps from [MirrorDecoderTuning].
+     *
+     * WHY: with the default profile there is exactly one step, the unchanged 3.8 format. With the
+     * experimental low-latency profile, each optional key is tried first and dropped if configure()
+     * rejects it, ending with the 3.8 format, so a decoder that refuses the keys still starts.
+     * Vendor-specific keys are deliberately not used.
+     */
+    private fun createConfiguredCodec(
+        spsBytes: ByteArray,
+        ppsBytes: ByteArray,
+        width: Int,
+        height: Int,
+    ): MediaCodec {
+        var codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        val supportsLowLatency = lowLatencyDecoder &&
+            Build.VERSION.SDK_INT >= MirrorDecoderTuning.LOW_LATENCY_MIN_API &&
+            supportsLowLatency(codec)
+        val steps = MirrorDecoderTuning.configSteps(lowLatencyDecoder, Build.VERSION.SDK_INT, supportsLowLatency)
+        for ((index, step) in steps.withIndex()) {
+            val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
+                // Provide SPS and PPS so MediaCodec can configure the hardware decoder.
+                setByteBuffer("csd-0", java.nio.ByteBuffer.wrap(spsBytes))  // SPS
+                setByteBuffer("csd-1", java.nio.ByteBuffer.wrap(ppsBytes))  // PPS
+                // Large photo/video access units must fit one input buffer (BufferOverflow would lose
+                // references until an IDR). 3.9 sizes this from the picture instead of a fixed 8 MiB.
+                setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MirrorDecoderTuning.maxInputSizeBytes(width, height))
+                // NOTE: do NOT set KEY_MAX_WIDTH/HEIGHT here — this SoC's MStar decoder rejects
+                // adaptive playback (BadParameter / buffer-count failures) and produces banding.
+                // Resolution changes are handled by recreating the decoder in MirrorStreamServer.
+                if (step.lowLatency) setInteger(MirrorDecoderTuning.LOW_LATENCY_KEY, 1)
+                if (step.realtimePriority) setInteger(MediaFormat.KEY_PRIORITY, 0)
+            }
+            try {
+                codec.configure(format, outputSurface, null, 0)
+                mediaCodec = codec
+                // Publish the real codec name (and the 3.9 configuration step) for the overlay.
+                StreamStats.decoderName = describeCodec(codec) +
+                    if (lowLatencyDecoder) " · ${step.label}" else ""
+                if (lowLatencyDecoder) {
+                    AirPlayTrace.record("Mirroring: decoder configured with ${step.label}", subsystem = "decoder")
+                }
+                return codec
+            } catch (error: Exception) {
+                if (index == steps.lastIndex) {
+                    runCatching { codec.release() }
+                    throw error
+                }
+                Logger.w("Decoder configure with ${step.label} failed (${error.javaClass.simpleName}); trying next step")
+                // reset() returns the codec to Uninitialized so configure() can be called again; a
+                // codec that cannot reset is replaced by a fresh instance.
+                try {
+                    codec.reset()
+                } catch (resetError: Exception) {
+                    runCatching { codec.release() }
+                    codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+                }
+            }
+        }
+        error("No decoder configuration step")
+    }
+
+    /** True if [codec] reports FEATURE_LowLatency ("low-latency", API 30+). */
+    private fun supportsLowLatency(codec: MediaCodec): Boolean = try {
+        codec.codecInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
+            .isFeatureSupported(MirrorDecoderTuning.LOW_LATENCY_KEY)
+    } catch (error: Exception) {
+        false
     }
 
     /** Codec name plus hardware/software hint, bounded so it fits one overlay line. */
