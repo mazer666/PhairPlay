@@ -84,6 +84,10 @@
     <string name="setting_airplay_enabled">Récepteur AirPlay</string>
     <string name="setting_airplay_subtitle">Accepter les connexions depuis macOS</string>
     <string name="setting_miracast_enabled">Récepteur Miracast</string>
+    <string name="miracast_location_rationale">Android exige l’accès à la position précise pour que les autres appareils puissent trouver ce récepteur Miracast via Wi-Fi Direct. PhairPlay ne consulte ni ne conserve votre position.</string>
+    <string name="miracast_location_denied">Pour activer Miracast, autorisez PhairPlay à accéder à la position précise dans les paramètres Android.</string>
+    <string name="miracast_rationale">Miracast doit accéder aux appareils à proximité pour rendre ce récepteur visible via Wi-Fi Direct. PhairPlay ne consulte pas votre position.</string>
+    <string name="miracast_denied">Pour activer Miracast, autorisez les appareils à proximité dans les paramètres Android de PhairPlay.</string>
     <string name="setting_miracast_subtitle">Accepter les connexions depuis Windows et Android</string>
     <string name="setting_cast_enabled">Récepteur Google Cast</string>
     <string name="setting_cast_subtitle">Accepter les connexions depuis Chrome et Android</string>

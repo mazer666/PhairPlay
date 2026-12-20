@@ -2,7 +2,7 @@ package com.phairplay.airplay.handshake
 
 import android.view.Surface
 import com.phairplay.airplay.H264NalScanner
-import com.phairplay.airplay.H264SpsParser
+import com.phairplay.media.H264SpsParser
 import com.phairplay.airplay.StreamStats
 import com.phairplay.airplay.VideoDecoder
 import com.phairplay.util.Logger

@@ -143,7 +143,7 @@ are covered.**
 |---|---|
 | Findings in the audit | **14** — 3 High, 4 Medium, 4 Low, 3 Info |
 | Open **S4** findings | **0** — SEC-01, SEC-02 and SEC-03 are closed |
-| Still open | **SEC-04** (S3 — the *scheme* list of the DLNA media URI; the address part is closed), **SEC-06** (S3 — the Miracast permissions: the manifest part is closed, the decision between requesting the permission and dropping the feature belongs to the owner), **SEC-10** (S2 — cleartext HTTP; whether the platform really blocks it has not been verified on a device) |
+| Still open | **SEC-04** (S3 — the *scheme* list of the DLNA media URI; the address part is closed), **SEC-06** (S3 — the Miracast permissions: the manifest part is closed, legacy location consent remains open), **SEC-10** (S2 — cleartext HTTP; whether the platform really blocks it has not been verified on a device) |
 | Accepted residual risks | **7** (audit §7) — each with a written reason |
 | Central log reduction | present and active in **every** build (`util/LogRedactor`, `util/LogRedactionMode`, `util/Logger`) |
 | Telemetry, analytics, crash reporter | **none** — there is no code path that leaves the local network |
@@ -391,7 +391,7 @@ hardware is reported as *not validated*, never as *working*.
 |---|---|---|
 | **AirPlay 2** | The complete stack is implemented: mDNS advertising, the RTSP handshake, HomeKit-style pairing, FairPlay key decryption, H.264 mirroring, AAC-ELD / AAC-LC / ALAC audio, NTP A/V sync, the now-playing overlay, the DACP reverse remote, the photo endpoint | **No.** 0 of the 15 device cases were executed — no macOS or iOS sender was tried. The stack is covered by the JVM suite. |
 | **UPnP / DLNA** | The discovery and control plane is shipped (ADR-004, phases D1 + D2): SSDP advertising and `M-SEARCH`, the device description server, the SOAP dispatcher, GENA eventing — plus the Samsung Smart View extension (the Samsung search target and the DIAL documents) | **No.** No Windows, VLC or Samsung control point was tried; 0 of the 15 device cases were executed. |
-| **Miracast (WFD)** | The Wi-Fi Direct advertisement and the RTSP control plane are implemented; the media decode is not | **Non-functional on Android 10+** — `WifiP2pManager.setWfdInfo()` is a hidden system API. See SEC-06 |
+| **Miracast (WFD)** | Experimental [H.264 playback](../spec/CODEC_MATRIX.md#2-miracast-wfd) works over direct LAN RTSP | Discovery requires permission and senders requiring the hidden WFD API may fail. See SEC-06 |
 | **Google Cast** | The Cast Connect SDK lifecycle is implemented in the `googletv` flavour | **Not testable end to end** without a registered Cast app ID — see [`docs/guides/CAST_APP_ID.md`](../guides/CAST_APP_ID.md) |
 
 One limitation has to be repeated in every user-facing place, because it is a

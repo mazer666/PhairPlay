@@ -161,7 +161,7 @@ processing of an app that has no server.
 | **Device or other IDs** (the MAC address and the random device identifier) | **Yes** — transferred off the device to the local network | **Yes** — to the other devices on the same LAN | No | Yes — the AirPlay and UPnP protocols require the receiver to be identifiable | App functionality: the receiver announces itself so that a sender can find it | **No** — the local network protocols are plain by design | Yes — *Clear storage* and uninstall |
 
 No other data type of the taxonomy is touched. In particular: **Location**
-(the location permissions are never requested at runtime), **Personal info**
+(Wi-Fi Direct requires permission on older Android versions but the app does not read location), **Personal info**
 (no name, no e-mail, no phone number), **Photos and videos** (a photo is
 received over the AirPlay channel and rendered in memory; the media store is
 never read), **App activity** (no analytics, no usage counter), **Crash logs**

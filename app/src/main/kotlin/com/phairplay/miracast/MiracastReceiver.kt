@@ -6,6 +6,7 @@ import android.net.wifi.p2p.WifiP2pManager
 import android.net.wifi.p2p.WifiP2pManager.Channel
 import android.net.wifi.p2p.nsd.WifiP2pDnsSdServiceInfo
 import android.os.Build
+import android.view.Surface
 import com.phairplay.service.ProtocolState
 import com.phairplay.util.Logger
 import kotlinx.coroutines.CoroutineScope
@@ -24,10 +25,10 @@ import kotlinx.coroutines.cancel
  * - Phase 1: Architecture defined, P2P manager initialized
  * - Phase 2: Wi-Fi P2P service discovery advertised
  * - WFD RTSP session negotiation
- * - Phase 4 (M6): H.264 video decode + audio playback
+ * - Infrastructure and group-owner sessions with H.264 and stereo LPCM
  *
  * Miracast protocol stack:
- *   Wi-Fi Direct (P2P) → WFD RTSP → RTP/H.264 → MediaCodec → SurfaceView
+ *   Wi-Fi Direct (P2P) → WFD RTSP → RTP/MP2T → H.264 → MediaCodec → TextureView
  *
  * Key Android APIs used:
  *   - [WifiP2pManager]: for discovering peers and accepting connections
@@ -47,6 +48,7 @@ import kotlinx.coroutines.cancel
  */
 class MiracastReceiver(
     private val context: Context,
+    surfaceProvider: () -> Surface? = { null },
     private val onStateChanged: (ProtocolState) -> Unit
 ) {
 
@@ -63,9 +65,11 @@ class MiracastReceiver(
     @Volatile
     private var isAdvertising = false
 
+    private var discovery: WfdDiscovery? = null
     private val job = SupervisorJob()
     private val scope = CoroutineScope(Dispatchers.IO + job)
     private val rtspServer = WfdRtspServer(
+        surfaceProvider = surfaceProvider,
         onSessionStarted = {
             Logger.i("Miracast WFD session connected")
             onStateChanged(ProtocolState.CONNECTED)
@@ -99,6 +103,7 @@ class MiracastReceiver(
     fun stop() {
         Logger.i("MiracastReceiver stopping")
         try {
+            discovery?.close()
             stopP2pAdvertisement()
             rtspServer.stop()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -220,9 +225,13 @@ class MiracastReceiver(
                 localService,
                 object : WifiP2pManager.ActionListener {
                     override fun onSuccess() {
+                        if (!job.isActive) return
                         serviceInfo = localService
                         isAdvertising = true
                         rtspServer.start(scope)
+                        discovery = WfdDiscovery(context, manager, activeChannel) { address, port, control ->
+                            rtspServer.connect(scope, address, port, control)
+                        }.also { it.start(scope) }
                         Logger.i("Miracast WFD P2P service advertised")
                         onStateChanged(ProtocolState.ADVERTISING)
                     }

@@ -1,6 +1,6 @@
 # Privacy policy of PhairPlay
 
-**Last updated:** 2026-11-05
+**Last updated:** 2026-12-20
 **Applies to:** every version of PhairPlay for Google TV and Fire TV, from 1.0.0-alpha.1 on
 
 PhairPlay shows the screen of your phone or laptop on your television. It is a
@@ -46,7 +46,7 @@ for a home network.
 | A device id of the app — a random address that the app generates for itself, **not** the hardware address of the TV | mDNS TXT record (`deviceid`), `GET /info`, `GET /server-info` | The same — the AirPlay protocol requires an identity |
 | A random identifier of the TV (`pi`, and the DLNA `UDN`) | mDNS TXT record, DLNA device description | The same |
 | The public key of the TV | `GET /info` (`pk`) | The same |
-| The mirrored picture and sound | AirPlay (TCP 7000, UDP 6001/6002) and Miracast (TCP 7236) | The sender that started the session |
+| The mirrored picture and sound | AirPlay (TCP 7000, UDP 6001/6002) and Miracast (TCP 7236, infrastructure setup on TCP 7250, an RTSP connection back to the requesting local peer and a temporary UDP media port) | The sender that started the session |
 | The title, artist and album of the playing track, and its cover image | AirPlay `SET_PARAMETER` | The sender that started the session |
 | The picture you share with "AirPlay photo" | AirPlay `PUT /photo` | The sender that started the session |
 | The volume you set on the TV remote | AirPlay `SET_PARAMETER`, and the reverse DACP channel back to the sender | The sender that started the session |
@@ -116,15 +116,15 @@ Nothing else is stored. There is no cache directory, no download directory, no
 | `ACCESS_NETWORK_STATE` | Detects that the TV came back from standby or changed Wi-Fi, so the advertisement can be repeated. | No. |
 | `CHANGE_WIFI_STATE` | Required by the Wi-Fi Direct framework (Miracast). | No. |
 | `NEARBY_WIFI_DEVICES` | Android 13+ replaced the location permission for Wi-Fi Direct with this one. The app declares it with `neverForLocation`: it never derives a location from a Wi-Fi result. | No — the flag promises exactly that. |
-| `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` | Android asks for a location permission for Wi-Fi Direct up to Android 12. Both are capped at API 32, so a current TV does not receive them at all. | **Yes, in principle** — a location permission is the most privacy-sensitive permission on Android. That is why it is limited to the versions that need it, and why it is never requested at runtime (see §6). |
+| `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` | Android asks for a location permission for Wi-Fi Direct up to Android 12. Both are capped at API 32, so a current TV does not receive them at all. | **Yes, in principle** — a location permission is the most privacy-sensitive permission on Android. That is why it is limited to the versions that need it, and why only explicit Miracast activation can trigger the request (see §6). |
 | `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_CONNECTED_DEVICE` | The receiver must keep running while the app is in the background. | No. |
 | `RECEIVE_BOOT_COMPLETED` | The optional "start on boot" switch. | No. |
 | `SYSTEM_ALERT_WINDOW` | A *special app access*, not a runtime permission, and not granted at install time. It is used for one thing only: to bring the streaming screen to the front when a mirroring session starts while the app is in the background. The app never draws an overlay. Without the grant, the app simply does not come forward on its own. | Low. It would allow drawing over other apps in principle; the app does not do that. |
 | `POST_NOTIFICATIONS` | The foreground service notification. Requested at runtime, and it can be declined. | No. |
 
 PhairPlay asks for **no** camera, **no** microphone, **no** storage, **no**
-contacts, **no** phone, **no** location at runtime, and **no** Bluetooth. It
-cannot record anything, cannot read your files, and cannot see where you are.
+contacts, **no** phone, and **no** Bluetooth. It
+cannot record anything, cannot read your files, and does not read your location.
 
 ## 5. The logs
 
@@ -150,15 +150,23 @@ cannot record anything, cannot read your files, and cannot see where you are.
   useful — the version, the platform, the state of every protocol, the ports, the
   result of the self test and the resource measurement.
 
-## 6. The permissions that are declared but never requested
+## 6. Wi-Fi Direct permissions
 
-`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` and `NEARBY_WIFI_DEVICES` are
-declared in the manifest, but the app never asks for them at runtime — only
-`POST_NOTIFICATIONS` is requested. On Android 10 and later the permissions are
-therefore never granted, and the Miracast (Wi-Fi Direct) advertisement cannot
-start. This is a functional gap, not a privacy feature: the location
-permission is not being collected, it is simply not working. It is recorded as
-finding **SEC-08** in `docs/security/FINDINGS.md`.
+Miracast advertises a temporary random display identifier over local DNS-SD. It changes when the receiver restarts. Only use this unauthenticated receiver on a trusted network.
+
+On Android 13 and later, switching Miracast on in Settings shows an explanation
+before asking for Nearby devices access (`NEARBY_WIFI_DEVICES`) if needed.
+This lets nearby senders discover the receiver. PhairPlay does not derive
+your location. Cancelling or denying the request leaves the switch off.
+Earlier builds, including alpha.9, did not show this prompt.
+
+On Android 12 and earlier, turning on Miracast shows an explanation and
+requests precise location (`ACCESS_FINE_LOCATION`) if missing. Android 12
+requires the approximate option (`ACCESS_COARSE_LOCATION`) in the same
+dialog. Approximate access alone leaves Miracast off. Choose precise access
+while using the app. Wi-Fi Direct needs this grant for discovery. PhairPlay
+does not read, store or share your location or request background location.
+Other protocols do not require this permission.
 
 ## 7. The children
 

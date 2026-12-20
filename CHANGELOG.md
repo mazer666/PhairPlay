@@ -12,6 +12,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Android 12 and earlier, turning on Miracast now explains and requests
+  the location permission Wi-Fi Direct needs, avoiding a startup error.
+
+### Added
+
+- Experimental Miracast playback with stereo sound over UDP. Windows and
+  Samsung discovery still depend on the receiving device. See the
+  [supported formats and limits](docs/spec/CODEC_MATRIX.md#2-miracast-wfd).
+
 ---
 
 ## [v1.0.0-alpha.10] — 2026-12-02
@@ -508,6 +519,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 
 ## [Unreleased]
+
+### Fixed
+
+- On Android 12 and earlier, turning on Miracast now explains and requests
+  the location permission Wi-Fi Direct needs, avoiding a startup error.
 
 > **Scope of this entry.** This entry describes the cycle that produced the
 > milestone status audit M0 … M12, the acceptance records, the risk register and

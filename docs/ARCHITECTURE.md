@@ -180,7 +180,7 @@ RTSP control plane but nothing else.
 | `BufferedAudioServer` | `airplay/handshake/BufferedAudioServer.kt` | AirPlay 2 buffered audio (type 103) — accepted, **not yet played** |
 | `RaopControlChannel` | `airplay/handshake/RaopControlChannel.kt` | The one-method sink for the RAOP resend request (type 0x55) |
 | `AirPlayNtpClient` | `airplay/handshake/AirPlayNtpClient.kt` | Apple NTP for the A/V synchronisation |
-| `H264SpsParser` | `airplay/H264SpsParser.kt` | The H.264 SPS parser (the resolution of the stream) |
+| `H264SpsParser` | `media/H264SpsParser.kt` | The H.264 SPS parser (the resolution of the stream) |
 | `fairplay_jni.c` | `cpp/fairplay_jni.c` | The JNI bridge to libplayfair (null / length / OOM validated) |
 | `playfair/` | `cpp/playfair/` | The reverse-engineered FairPlay C library (all ABIs) |
 | `alac/` | `cpp/alac/` | The Apple ALAC decoder (C++) + its JNI bridge `cpp/alac_jni.cpp` |
@@ -222,7 +222,14 @@ RTSP control plane but nothing else.
 | Component | File | What it does |
 |---|---|---|
 | `MiracastReceiver` | `miracast/MiracastReceiver.kt` | The Wi-Fi Direct advertisement and the session lifecycle |
-| `WfdRtspServer` | `miracast/WfdRtspServer.kt` | The WFD RTSP control server on port 7236 |
+| `WfdRtspServer` | `miracast/WfdRtspServer.kt` | The WFD RTSP control server and interleaved media reader on port 7236 |
+| `WfdDiscovery` | `miracast/WfdDiscovery.kt` | Watches Android groups and accepts clear Source Ready on TCP 7250 |
+| `WfdControl` | `miracast/WfdControl.kt` | Negotiates the sink session over outbound RTSP |
+| `WfdSession` | `miracast/WfdSession.kt` | Owns the UDP worker and session lifetime |
+| `WfdMux` | `miracast/WfdMux.kt` | Separates bounded picture and audio packets |
+| `WfdAudio` | `miracast/WfdAudio.kt` | Streams LPCM to AudioTrack and supplies a presentation clock |
+| `WfdTransport` | `miracast/WfdTransport.kt` | Reassembles one bounded PES from the [test profile](spec/CODEC_MATRIX.md#2-miracast-wfd) |
+| `WfdVideo` | `miracast/WfdVideo.kt` | Validates Annex B and SPS dimensions, then renders via hardware MediaCodec on the shared TextureView |
 
 ### Media, settings and utilities
 

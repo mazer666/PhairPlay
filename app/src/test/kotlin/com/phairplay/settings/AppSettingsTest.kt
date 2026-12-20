@@ -29,9 +29,9 @@ class AppSettingsTest {
     }
 
     @Test
-    fun `default settings have all protocols enabled`() {
+    fun `defaults keep Miracast off until Wi-Fi Direct access is known`() {
         assertTrue(AppSettings.DEFAULT.airPlayEnabled)
-        assertTrue(AppSettings.DEFAULT.miracastEnabled)
+        assertFalse(AppSettings.DEFAULT.miracastEnabled)
         assertTrue(AppSettings.DEFAULT.castEnabled)
         assertTrue(AppSettings.DEFAULT.dlnaEnabled)
     }
