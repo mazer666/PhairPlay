@@ -1,5 +1,7 @@
 package com.phairplay.airplay
 
+import com.phairplay.media.H264SpsParser
+
 /**
  * SpsTestData — shared test data builders for the H.264 SPS tests.
  *

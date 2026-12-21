@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  * ServiceConnectionBinder — Binds the Activity to the service and mirrors its state.
  *
  * WHAT: Owns the [ServiceConnection] to [PhairPlayService], keeps the reference to the
- * bound service, hands the service the video [Surface] and collects the five state flows
+ * bound service, hands the service the video [Surface] and collects the six state flows
  * that the streaming overlay reacts to.
  *
  * WHY: [com.phairplay.MainActivity] used to hold all of this itself, which mixed the
@@ -56,6 +56,9 @@ internal class ServiceConnectionBinder(
 
     /** Mirrored AirPlay protocol state — the last value of [PhairPlayService.airPlayState]. */
     var airPlayState: ProtocolState = ProtocolState.DISABLED
+        private set
+
+    var miracastState: ProtocolState = ProtocolState.DISABLED
         private set
 
     /** Mirrored DLNA protocol state — the last value of [PhairPlayService.dlnaState]. */
@@ -136,7 +139,7 @@ internal class ServiceConnectionBinder(
     }
 
     /**
-     * Collects the five state flows the streaming overlay depends on.
+     * Collects the six state flows the streaming overlay depends on.
      *
      * Called once after the service is bound. The coroutines are automatically cancelled
      * by the lifecycle scope when the Activity is destroyed.
@@ -146,6 +149,12 @@ internal class ServiceConnectionBinder(
         scope.launch {
             svc.airPlayState.collectLatest { state ->
                 airPlayState = state
+                onStateChanged()
+            }
+        }
+        scope.launch {
+            svc.miracastState.collectLatest { state ->
+                miracastState = state
                 onStateChanged()
             }
         }

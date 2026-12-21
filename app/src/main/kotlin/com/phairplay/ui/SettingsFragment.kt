@@ -3,9 +3,10 @@ package com.phairplay.ui
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import com.phairplay.service.ServiceController
 import android.text.InputFilter
 import android.text.InputType
 import android.view.LayoutInflater
@@ -14,12 +15,16 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.phairplay.BuildConfig
 import com.phairplay.R
+import com.phairplay.service.ServiceController
 import com.phairplay.settings.AppSettings
+import com.phairplay.settings.MiracastPermission
 import com.phairplay.settings.SettingsRepository
 import com.phairplay.util.Logger
 import kotlinx.coroutines.flow.first
@@ -33,7 +38,7 @@ import kotlinx.coroutines.launch
  * to navigate to/from settings via the nav panel.
  *
  * HOW: Reads current settings from [SettingsRepository] and populates the UI.
- * Each toggle/row saves immediately when changed (no "Save" button needed).
+ * Miracast waits for consent before saving. Other switches save immediately.
  * Settings changes take effect on the next service restart.
  *
  * Navigation: accessed via the "Settings" item in MainActivity's nav panel.
@@ -66,6 +71,17 @@ class SettingsFragment : Fragment() {
     private lateinit var rowDiagnostics: View
     private lateinit var rowPrivacy: View
     private lateinit var rowReset: LinearLayout
+
+    private val miracastRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        if (results[MiracastPermission.required(Build.VERSION.SDK_INT)] == true) {
+            setToggle(rowMiracast, true)
+            saveAndRestart { it.copy(miracastEnabled = true) }
+        } else {
+            val message = if (Build.VERSION.SDK_INT >= 33) R.string.miracast_denied
+                else R.string.miracast_location_denied
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.fragment_settings, container, false)
@@ -186,13 +202,7 @@ class SettingsFragment : Fragment() {
         row.findViewById<SwitchCompat>(R.id.switch_setting)?.isChecked = value
     }
 
-    /**
-     * Sets up click and toggle listeners for all settings rows.
-     * Each listener immediately persists the change via [SettingsRepository.update].
-     *
-     * No "Save" button is needed — settings are saved on every interaction.
-     * A restart prompt is shown after protocol-affecting changes.
-     */
+    /** Most switches persist immediately. Miracast waits for Wi-Fi Direct consent. */
     private fun setupListeners() {
         rowDisplayName.setOnClickListener { showDisplayNameDialog() }
 
@@ -202,7 +212,7 @@ class SettingsFragment : Fragment() {
         // even though it's switched on" confusion from issue #18. Every setting that the
         // receivers read at start-up therefore restarts the service.
         setToggleListener(rowAirPlay)      { enabled -> saveAndRestart { it.copy(airPlayEnabled = enabled) } }
-        setToggleListener(rowMiracast)     { enabled -> saveAndRestart { it.copy(miracastEnabled = enabled) } }
+        setToggleListener(rowMiracast, ::changeMiracast)
         setToggleListener(rowCast)         { enabled -> saveAndRestart { it.copy(castEnabled = enabled) } }
         setToggleListener(rowDlna)         { enabled -> saveAndRestart { it.copy(dlnaEnabled = enabled) } }
         setToggleListener(rowMirrorAudio)  { enabled -> saveAndRestart { it.copy(mirrorAudioEnabled = enabled) } }
@@ -233,6 +243,26 @@ class SettingsFragment : Fragment() {
             .addToBackStack(null)
             .commit()
         Logger.d("Settings: opening the diagnostics screen")
+    }
+
+    private fun changeMiracast(enabled: Boolean) {
+        val needsRequest = MiracastPermission.needsRequest(Build.VERSION.SDK_INT, enabled) { permission ->
+            requireContext().checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+        }
+        if (!needsRequest) {
+            saveAndRestart { it.copy(miracastEnabled = enabled) }
+            return
+        }
+
+        // The row toggles optimistically. Keep it off until Android confirms consent.
+        setToggle(rowMiracast, false)
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.setting_miracast_enabled)
+            .setMessage(if (Build.VERSION.SDK_INT >= 33) R.string.miracast_rationale
+                else R.string.miracast_location_rationale)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ -> miracastRequest.launch(MiracastPermission.request(Build.VERSION.SDK_INT)) }
+            .show()
     }
 
     /**
@@ -285,10 +315,7 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    /**
-     * Saves a setting that the AirPlay receiver only reads at startup (mirror-audio, PIN auth), then
-     * restarts the service so the change applies immediately instead of on the next manual restart.
-     */
+    /** Restart receivers after persistence so they read the new configuration. */
     private fun saveAndRestart(transform: (AppSettings) -> AppSettings) {
         viewLifecycleOwner.lifecycleScope.launch {
             settingsRepository.update(transform)
@@ -361,7 +388,7 @@ class SettingsFragment : Fragment() {
     private fun resetSettings() {
         viewLifecycleOwner.lifecycleScope.launch {
             settingsRepository.resetToDefaults()
-            val defaults = AppSettings.DEFAULT
+            val defaults = settingsRepository.settingsFlow.first()
             populateUI(defaults)
             Logger.i("Settings reset to defaults")
         }

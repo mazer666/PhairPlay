@@ -40,7 +40,7 @@ data class AppSettings(
      * Whether the Miracast (Wi-Fi Display) receiver is enabled.
      * When false: Wi-Fi P2P service advertisement is stopped.
      */
-    val miracastEnabled: Boolean = true,
+    val miracastEnabled: Boolean = false,
 
     /**
      * Whether the Google Cast receiver is enabled.
@@ -118,7 +118,7 @@ data class AppSettings(
         get() = airPlayEnabled || miracastEnabled || castEnabled || dlnaEnabled
 
     companion object {
-        /** The default settings instance used on first launch. */
+        /** Safe defaults before SettingsRepository resolves device permissions. */
         val DEFAULT = AppSettings()
 
         /** Maximum allowed length for the display name (mDNS limit). */

@@ -1,7 +1,7 @@
 package com.phairplay.airplay.handshake
 
 import com.phairplay.airplay.H264NalScanner
-import com.phairplay.airplay.H264SpsParser
+import com.phairplay.media.H264SpsParser
 
 /**
  * MirrorRotationPlan — decides whether the mirrored stream has to be reconfigured.

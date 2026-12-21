@@ -1,4 +1,4 @@
-package com.phairplay.airplay
+package com.phairplay.media
 
 import com.phairplay.util.Logger
 
