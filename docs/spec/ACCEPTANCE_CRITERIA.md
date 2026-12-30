@@ -25,7 +25,7 @@ This document defines **measurable, verifiable acceptance criteria** for each mi
 > **The ✅ of the legacy rounds is not evidence.** The rounds AR-1 … AR-8 were
 > closed before the device test plan existed; their "Definition of Done" says
 > "all criteria pass", but the device criteria were never executed — the
-> project plan records **0 of 21 device procedures executed**. A ✅ in a legacy
+> project plan records **0 of 23 device procedures executed**. A ✅ in a legacy
 > round therefore means *the automated part passed*, never *the criterion was
 > proven on a television*.
 
@@ -133,7 +133,7 @@ still in the tree.
 | C-01 | AC-0.5 | the four documents are committed to the branch `claude/setup-phairplay-project-8cpcN` | that branch does not exist; the tree is on `main` (`git branch -a`) | **open** — the criterion is unsatisfiable as written |
 | C-02 | AC-1.7, AC-8.6 | `./gradlew assembleDebug` and `./gradlew build` | the project has two flavours; CI runs `:app:lintGoogletvDebug`, `:app:lintFiretvDebug` and `:test-runner:test` (`.github/workflows/ci.yml`) | **open** — the command does not build what the criterion claims |
 | C-03 | AC-1.8, AC-8.1 | `./gradlew test` proves the suite | the suite of the app runs as `:test-runner:test`; `./gradlew test` does not run it | **open** — the proof command is wrong |
-| C-04 | AR-1 … AR-8 | "Definition of Done: all criteria pass ✅" | the device criteria were never executed — 0 of 21 device procedures (`PROJECT_PLAN.md`, Phase 11) | **open** — the ✅ is not evidence |
+| C-04 | AR-1 … AR-8 | "Definition of Done: all criteria pass ✅" | the device criteria were never executed — 0 of 23 device procedures (`PROJECT_PLAN.md`, Phase 11) | **open** — the ✅ is not evidence |
 | C-05 | AC-2.1 | the device appears in the macOS picker within **3 s** | FR-06 says **2 s** | **open** — two thresholds for one fact |
 | C-06 | AC-2.6, AC-3.5, AC-3.7, AC-3.8, AC-4.8, AC-4.9, AC-5.6, AC-5.7 | the proof is a method `testSdpParsing()`, `testOversizedMessageRejected()`, `testTxtRecordContents()`, `testMediaCodecInit()`, `testNalUnitExtraction()`, `testDecryption()`, `testAacFrameExtraction()`, `testMalformedMessageHandled()` | **none of the eight method names exists** — the Kotlin tests carry backtick names | **corrected in v3.0** — the rows now name the test that exists |
 | C-07 | AC-M6.6 | the receiver reports `ERROR` and the home screen never shows "Advertising" | `ReceiverSupervisor.kt:175` sets `ProtocolState.ADVERTISING` before the receiver can report the error | **open** — the unit test passes, the device does not |

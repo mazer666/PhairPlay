@@ -107,7 +107,7 @@ more — 82 test classes and six shared helpers.
 | `HomeFragment` | `ui/HomeFragment.kt` | The Home screen: one status card per protocol + start / stop / restart |
 | `SettingsFragment` | `ui/SettingsFragment.kt` | The Settings screen: device name, protocol switches, audio and PIN toggles |
 | `WaitingScreen` | `ui/WaitingScreen.kt` | Idle UI — "ready to receive" |
-| `StreamingScreen` | `ui/StreamingScreen.kt` | The video surface (aspect-fit letterbox / pillarbox) |
+| `StreamingScreen` | `ui/StreamingScreen.kt` | The picture surface — a SurfaceView whose buffer carries the size of the picture (aspect-fit letterbox / pillarbox) |
 | `NowPlayingScreen` | `ui/NowPlayingScreen.kt` | Now-playing metadata + album artwork (audio without video) |
 | `PhotoScreen` | `ui/PhotoScreen.kt` | Full-screen picture for the AirPlay photo endpoint |
 | `PinScreen` | `ui/PinScreen.kt` | On-screen PIN entry for the legacy SRP pairing |
@@ -229,7 +229,7 @@ RTSP control plane but nothing else.
 | `WfdMux` | `miracast/WfdMux.kt` | Separates bounded picture and audio packets |
 | `WfdAudio` | `miracast/WfdAudio.kt` | Streams LPCM to AudioTrack and supplies a presentation clock |
 | `WfdTransport` | `miracast/WfdTransport.kt` | Reassembles one bounded PES from the [test profile](spec/CODEC_MATRIX.md#2-miracast-wfd) |
-| `WfdVideo` | `miracast/WfdVideo.kt` | Validates Annex B and SPS dimensions, then renders via hardware MediaCodec on the shared TextureView |
+| `WfdVideo` | `miracast/WfdVideo.kt` | Validates Annex B and SPS dimensions, then renders via hardware MediaCodec on the shared picture surface |
 
 ### Media, settings and utilities
 
@@ -630,7 +630,7 @@ behaviour — which is necessary for compatibility.
 The architecture above describes the **code**. It does not describe a measured
 behaviour on a television: **no device test has ever been executed** — 0 of the 22 device
 procedures (the 16 cases of [`guides/DEVICE_TEST_PLAN.md`](guides/DEVICE_TEST_PLAN.md)
-plus DT-17 … DT-22) have been run. The DLNA media path in particular is unproven on a real device, and
+plus DT-17 … DT-23) have been run. The DLNA media path in particular is unproven on a real device, and
 the cleartext `http://` fetch it needs is probably blocked by the platform
 default on API 35 (no `network_security_config.xml` exists).
 

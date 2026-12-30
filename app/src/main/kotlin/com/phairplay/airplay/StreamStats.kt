@@ -34,7 +34,6 @@ object StreamStats {
     val videoSubmitted = AtomicLong()
     val videoOutput = AtomicLong()
     val videoPresented = AtomicLong()
-    val videoTextureUpdates = AtomicLong()
     val videoInputMiss = AtomicLong()
     val videoInputRetries = AtomicLong()
     val videoRebuilds = AtomicLong()
@@ -55,10 +54,12 @@ object StreamStats {
     @Volatile var videoCodec = "—"
     @Volatile var videoConfig = "—"
     @Volatile var videoSurface = "—"
+    // The size of the picture buffer the decoder writes into (the UI publishes it).
+    @Volatile var videoSurfaceSize = "—"
     @Volatile var videoLastError = "—"
     private var rateSampleNs = 0L
-    private var rateCounts = LongArray(5)
-    private var rates = LongArray(5)
+    private var rateCounts = LongArray(4)
+    private var rates = LongArray(4)
     @Volatile private var resetRateSample = true
 
     /** Preserve the last error on screen even if the network keeps receiving packets. */
@@ -70,7 +71,7 @@ object StreamStats {
     }
 
     private fun videoCounters() = longArrayOf(videoReceived.get(), videoSubmitted.get(),
-        videoOutput.get(), videoPresented.get(), videoTextureUpdates.get())
+        videoOutput.get(), videoPresented.get())
 
     /** Called by the HUD on the UI thread; sample all stages over the same interval. */
     private fun sampleRates() {
@@ -101,12 +102,12 @@ object StreamStats {
     fun resetVideo() {
         videoRes = ""; videoFps = 0; videoQueue = 0; videoDropPct = 0
         videoWidth = 0; videoHeight = 0
-        listOf(videoReceived, videoSubmitted, videoOutput, videoPresented, videoTextureUpdates, videoInputMiss,
+        listOf(videoReceived, videoSubmitted, videoOutput, videoPresented, videoInputMiss,
             videoInputRetries, videoRebuilds, videoKeyframeRetries,
             videoSkipped, videoInvalid, videoConfigs, videoErrors,
             videoInBandSps, videoSpsChanges, videoReconnects).forEach { it.set(0) }
         videoStage = "waiting"; videoCodec = "—"; videoConfig = "—"
-        videoSurface = "—"; videoLastError = "—"
+        videoSurface = "—"; videoSurfaceSize = "—"; videoLastError = "—"
         resetRateSample = true
     }
 
@@ -117,7 +118,7 @@ object StreamStats {
         return "PhairPlay · diagnostics\n" +
             "RX ${rates[0]}fps/${c[0]}  IN ${rates[1]}fps/${c[1]}\n" +
             "OUT ${rates[2]}fps/${c[2]}  PRESENT ${rates[3]}fps/${c[3]} (callback)\n" +
-            "TEXTURE ${rates[4]}fps/${c[4]}  DISPLAY ${displayRefreshHz}Hz\n" +
+            "SURFACE $videoSurfaceSize  DISPLAY ${displayRefreshHz}Hz\n" +
             "q $videoQueue  queueDrop $videoDropPct%  inputMiss ${videoInputMiss.get()}\n" +
             "inputRetry ${videoInputRetries.get()}  rebuild ${videoRebuilds.get()}  IDRretry ${videoKeyframeRetries.get()}\n" +
             "skip ${videoSkipped.get()}  invalid ${videoInvalid.get()}  config ${videoConfigs.get()}\n" +

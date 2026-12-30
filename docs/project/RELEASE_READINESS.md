@@ -40,7 +40,7 @@ which was written against the commits `2267672` / `51933eb`, the version
 | Channel | Decision | The one-line reason |
 |---|---|---|
 | **Google Play — internal testing** | **CONDITIONAL GO** | The artefact is ready (a signed `.aab`, target API 35 ≥ the API 34 the TV rule asks for, 64-bit, 16 KB, the TV assets, a privacy policy that matches the manifest), but every declaration in *App content* is still empty and the foreground-service declaration needs a demonstration video that can only be recorded on a television. |
-| **Google Play — production** | **NO-GO** (as of 2026-11-05) | Three independent hard blocks: the closed test with 12 testers over 14 days cannot be compressed, 0 of 21 device procedures have been executed, and the Data Safety section and the foreground-service declaration are not filled in. |
+| **Google Play — production** | **NO-GO** (as of 2026-11-05) | Three independent hard blocks: the closed test with 12 testers over 14 days cannot be compressed, 0 of 23 device procedures have been executed, and the Data Safety section and the foreground-service declaration are not filled in. |
 | **GitHub APK — direct distribution** | **GO** | The release `v1.0.0-alpha.9` is published with all three assets, the pipeline verifies the version inside the APK and its signature, and the release notes state the open limitations. |
 | **Amazon Fire TV** | **CONDITIONAL GO** (GitHub APK) + **one open owner decision** (store channel) | The `firetv` flavour builds, is signed and is published. The store question — Amazon Appstore or a second Play listing for `com.phairplay.firetv` — is undecided and is not a technical task. |
 
@@ -107,7 +107,7 @@ opted in. Only then can a build be uploaded to the internal test track.
 | A8 | Data safety section | **open** | The draft answers exist: `docs/compliance/DATA_SAFETY_DRAFT.md`. Requirement: "All developers must complete a clear and accurate Data safety section for every app" (`https://support.google.com/googleplay/android-developer/answer/10144311`, retrieved 2026-11-05) → risk R-21 | Owner |
 | A9 | Ads / app access / content rating / target audience / news / government / financial / health declarations | **open** | The exact answers are written down in `docs/guides/GOOGLE_PLAY_STORE.md:107-124` and in `docs/compliance/STORE_SUBMISSION_CHECKLIST.md` | Owner |
 | A10 | Foreground service declaration `connectedDevice` | **open** | The manifest is ready: `foregroundServiceType="connectedDevice"` (`app/src/main/AndroidManifest.xml:180-183`) with `FOREGROUND_SERVICE_CONNECTED_DEVICE` (`:43`) and the runtime prerequisite `CHANGE_WIFI_STATE` / `CHANGE_WIFI_MULTICAST_STATE` (`app/src/main/AndroidManifest.xml:37`, `:56`). Requirement: "you'll need to declare any foreground service types that you use … 3. Include a link to a video demonstrating each foreground service feature" (`https://support.google.com/googleplay/android-developer/answer/13392821`, retrieved 2026-11-05) → risk R-27 | Owner (form) + QA (video, needs a TV) |
-| A11 | The foreground-service **demonstration video** exists | **blocked** | It must show the in-app setup and the subsequent device interaction — i.e. a phone connecting to PhairPlay on a real television. **No hardware was available in this cycle**; 0 of 21 device procedures executed | Owner (hardware) |
+| A11 | The foreground-service **demonstration video** exists | **blocked** | It must show the in-app setup and the subsequent device interaction — i.e. a phone connecting to PhairPlay on a real television. **No hardware was available in this cycle**; 0 of 23 device procedures executed | Owner (hardware) |
 | A12 | Android TV form factor opt-in | **open** | Path: *Setup → Advanced settings → Form Factors → Add release type → Android TV* (`https://developer.android.com/training/tv/publishing/distribute`, retrieved 2026-11-05). The manifest side is ready (A6 row above) | Owner |
 | A13 | TV banner uploaded (1280 × 720, 24-bit PNG without alpha) | **open** | The file exists and has the right dimensions, but it is a PNG of **colour type 6 (RGBA)** — every pixel is opaque, so the channel is present but unused. Requirement: "JPEG or 24-bit PNG (no alpha)" (`https://support.google.com/googleplay/android-developer/answer/9866151`, retrieved 2026-11-05) → risk R-23 | Owner / Docs (re-encode) |
 | A14 | At least one TV screenshot uploaded | **met** (Material) / **open** (Upload) | Two screenshots at 1920 × 1080 in `docs/playstore/assets/`; the requirement is "at least one Android TV screenshot" (`https://support.google.com/googleplay/android-developer/answer/9866151`, retrieved 2026-11-05) | Owner (upload) |
@@ -133,7 +133,7 @@ opted in. Only then can a build be uploaded to the internal test track.
 >    retrieved 2026-11-05). This is a wall-clock minimum — no test result can
 >    shorten it. Whether it applies at all depends on the account type, which
 >    is not yet known.
-> 2. **The device tests.** 0 of 21 device procedures executed. The Android TV quality
+> 2. **The device tests.** 0 of 23 device procedures executed. The Android TV quality
 >    review is performed on real television hardware, and the Play criteria
 >    explicitly test the behaviour on TV devices.
 > 3. **The declarations.** The Data Safety section and the foreground-service
@@ -150,7 +150,7 @@ opted in. Only then can a build be uploaded to the internal test track.
 | B2 | Closed test with 12 testers, continuously opted in for 14 days | **blocked** | "Developers with personal accounts created after November 13, 2023, must run a closed test for their app with a minimum of 12 testers who have been opted in continuously for at least 14 days" (`https://support.google.com/googleplay/android-developer/answer/14151465`, retrieved 2026-11-05) → risk R-22 | Owner |
 | B3 | The account type is known (personal after 2023-11-13 → rule applies; organisation → it does not) | **open** | Same source. This single fact decides whether the 14 days exist at all | Owner |
 | B4 | Production access is applied for and approved | **open** | "When you meet these criteria, you can apply for production access on the Dashboard in Play Console … The application form contains three sections" (same source) | Owner |
-| B5 | The 21 device procedures are executed on a Google TV and a Fire TV | **blocked** | `docs/guides/DEVICE_TEST_PLAN.md:841-856` — every result cell is still `☐ pass ☐ fail ☐ n/a` → risk R-12 | QA + Owner |
+| B5 | The 23 device procedures are executed on a Google TV and a Fire TV | **blocked** | `docs/guides/DEVICE_TEST_PLAN.md:841-856` — every result cell is still `☐ pass ☐ fail ☐ n/a` → risk R-12 | QA + Owner |
 | B6 | The release notes state the open limitations honestly | **open** | The template is `docs/guides/RELEASING.md`; the current release notes already name the Miracast limitation, the missing Cast ID and the missing device validation | Release owner |
 | B7 | The version is bumped to `1.0.0` and the changelog has the entry | **open** | `versionCode = 10`, `versionName = "1.0.0-alpha.7"` (`app/build.gradle.kts:31-32`); `CHANGELOG.md` has an `[Unreleased]` section → risk R-11 | Release owner |
 | B8 | The release key is backed up outside the team storage | **open** | `scripts/release.sh --setup` creates `~/.config/phairplay/phairplay-release.jks`; the backup is an unconfirmed owner action → risk R-10 | Owner |
@@ -178,7 +178,7 @@ opted in. Only then can a build be uploaded to the internal test track.
 | C5 | The release notes state the open limitations | **met** | The `v1.0.0-alpha.7` notes name the Miracast scope exclusion, the missing Cast Application ID and the absent device validation | — |
 | C6 | The download matches the local build | **met** | The SHA-256 of the published downloads equals the SHA-256 of the local builds (measured in the release round of 2026-11-02) | — |
 | C7 | The user is told that the Play build later replaces this one only after an uninstall | **open** | Different certificates → Android refuses the upgrade across signatures → risk R-19. The information exists in `docs/project/RISKS.md` but not yet in a user-facing place | Owner (release notes / README) |
-| C8 | The device validation is missing and stated | **met** (honest) | The release notes say that no device test has been executed; 0 of 21 device procedures → risk R-12 | — |
+| C8 | The device validation is missing and stated | **met** (honest) | The release notes say that no device test has been executed; 0 of 23 device procedures → risk R-12 | — |
 
 ---
 

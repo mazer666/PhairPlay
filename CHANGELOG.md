@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On Android 12 and earlier, turning on Miracast now explains and requests
   the location permission Wi-Fi Direct needs, avoiding a startup error.
+- The mirrored picture keeps its colours on Fire OS. The picture is written into
+  the surface of the display instead of the surface of a TextureView, which Fire
+  OS converts wrongly (red appeared as blue, blue as orange).
 
 ### Added
 
