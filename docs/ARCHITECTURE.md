@@ -79,9 +79,9 @@ app/src/main/kotlin/com/phairplay/
 The JVM test module lives outside the app: `test-runner/` — see
 [`TESTING.md`](TESTING.md).
 
-The production tree holds **137 Kotlin files** (136 in `main`, one in the
-`firetv` source set); the test tree under `app/src/test/kotlin/` holds **88**
-more — 82 test classes and six shared helpers.
+The production tree holds **151 Kotlin files** (150 in `main`, one in the
+`firetv` source set); the test tree under `app/src/test/kotlin/` holds **96**
+more — 90 test classes and six shared helpers.
 
 ---
 

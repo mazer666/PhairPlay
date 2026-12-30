@@ -500,7 +500,7 @@ Two properties of the order are worth keeping:
 
 | # | Gate | Status | Blocking? |
 |---|---|---|---|
-| 1 | The JVM suite is green | **yes** — 671 tests, 0 failures, 0 errors, 0 skipped, 76 test classes | — |
+| 1 | The JVM suite is green | **yes** — 723 tests, 0 failures, 0 errors, 0 skipped, 85 test classes | — |
 | 2 | Lint and both debug APKs are green | **yes** — `No issues found.` in both flavours, both APKs build | — |
 | 3 | No known S4 finding | **yes** — SEC-01, SEC-02 and SEC-03 are closed, 0 open S4 | — |
 | 4 | Every open S3 has a written owner decision | **no** — SEC-04 (S3, the scheme list of the DLNA media URI) still needs the owner's decision; SEC-06 (S3) is open | **yes** |

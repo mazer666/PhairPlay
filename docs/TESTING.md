@@ -45,26 +45,26 @@ the machine-readable results in `test-runner/build/test-results/test/*.xml`.
 
 ### 1.2 The baseline of this cycle
 
-Measured on the integrated tree (2026-10-24):
+Measured on the integrated tree (2026-12-30):
 
 | Metric | Value |
 |---|---|
-| Test methods | **549** |
+| Test methods | **723** |
 | Failures | **0** |
 | Errors | **0** |
 | Skipped | **0** |
-| Test classes | **59** |
-| Build | `BUILD SUCCESSFUL` (the recorded run of this tree took 3m 18s — [`spec/PROJECT_PLAN.md`](spec/PROJECT_PLAN.md)) |
+| Test classes | **85** |
+| Build | `BUILD SUCCESSFUL` (the recorded run of this tree took 1m 28s — [`spec/PROJECT_PLAN.md`](spec/PROJECT_PLAN.md)) |
 
-The test tree holds **79** test classes in total. **Six of them are excluded
+The test tree holds **90** test classes in total. **Five of them are excluded
 from the JVM module** and therefore never run — see §1.3:
 `MainActivityTest`, `VideoSubmissionTest`, `MdnsServiceTest`,
-`ServiceControllerTest`, `NetworkUtilsTest` and `VideoAspectFitTest`.
-76 + 6 = 82.
+`ServiceControllerTest` and `NetworkUtilsTest`.
+85 + 5 = 90.
 
-The tree carries **710** `@Test` methods. **39 of them live in the six
-excluded classes** and are therefore never executed by the JVM module — 710 −
-39 = **671** tests, which is what a green run reports.
+The tree carries **759** `@Test` methods. **36 of them live in the five
+excluded classes** and are therefore never executed by the JVM module — 759 −
+36 = **723** tests, which is what a green run reports.
 
 **Before this cycle the suite had 277 tests.** The cycle added the DLNA
 control plane, the address policies, the picture decoder and the tests that came

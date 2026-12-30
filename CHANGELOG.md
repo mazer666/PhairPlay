@@ -12,19 +12,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
+---
 
-- On Android 12 and earlier, turning on Miracast now explains and requests
-  the location permission Wi-Fi Direct needs, avoiding a startup error.
-- The mirrored picture keeps its colours on Fire OS. The picture is written into
-  the surface of the display instead of the surface of a TextureView, which Fire
-  OS converts wrongly (red appeared as blue, blue as orange).
+## [v1.0.0-alpha.11] — 2026-12-31
+
+> **What this release is.** The release that carries the experimental Miracast
+> playback and the colours of the mirrored picture on Fire OS.
+>
+> Miracast no longer fails at the start on Android 12 and earlier: the app explains
+> and asks for the location permission that Wi-Fi Direct needs there, while Android 13
+> and later use the permission for nearby devices
+> ([pull request #35](https://github.com/mazer666/PhairPlay/pull/35)). On top of that
+> the release carries an experimental WFD media path — video and stereo audio over UDP
+> — behind the scope of CR-0002 and CR-0003, which say plainly that the session is
+> unauthenticated and unencrypted.
+>
+> The colours of the picture: on Fire OS the mirrored picture arrived with red as blue
+> and blue as orange, while green stayed correct
+> ([issue #36](https://github.com/mazer666/PhairPlay/issues/36), reported on a Fire TV 4K
+> with Fire OS 7.7.1.3). The decoder wrote the frames into the SurfaceTexture of a
+> TextureView, and Fire OS converts that path wrongly — the classic picture of swapped
+> chroma planes. The picture now goes into the SurfaceView of the display itself, so no
+> conversion step sits between the hardware decoder and the panel.
+>
+> The release carries the requirement baseline v4.4 (FR-79) and the device procedure
+> DT-23, which proves the colours on a television. **No device test has been
+> executed** — the release is an alpha, and the 23 device procedures are still open.
+
+### Fixed
+- **The Miracast startup error on Android 12 and earlier.** Turning on Miracast failed
+  with a startup error, because Wi-Fi Direct needs the location permission up to API 32.
+  The app now explains the permission, asks for it and only then starts the scan.
+- **The colours of the mirrored picture on Fire OS.** The decoder wrote the frames into
+  the SurfaceTexture of a TextureView, whose buffer is an RGB buffer — the frames were
+  converted from YUV to RGB on their way to the screen, and Fire OS mixes up the chroma
+  planes there: red appeared as blue, blue as orange, green stayed correct. The picture
+  now goes into the SurfaceView of the display itself. The buffer of that surface carries
+  the size of the picture, so the decoder never stretches it, and the view shows the
+  buffer in the rectangle that fits the picture into the screen.
+  ([issue #36](https://github.com/mazer666/PhairPlay/issues/36))
 
 ### Added
-
-- Experimental Miracast playback with stereo sound over UDP. Windows and
-  Samsung discovery still depend on the receiving device. See the
-  [supported formats and limits](docs/spec/CODEC_MATRIX.md#2-miracast-wfd).
+- **Experimental Miracast playback with stereo sound over UDP.** The receiver now
+  discovers WFD sources, answers their RTSP requests and decodes the H.264 stream with
+  the hardware decoder — video and stereo audio. Windows and Samsung discovery still
+  depend on the receiving device. The session is unauthenticated and unencrypted; the
+  scope is written down in CR-0003, and the
+  [supported formats and limits](docs/spec/CODEC_MATRIX.md#2-miracast-wfd) name the
+  resolutions the receiver accepts.
 
 ---
 
