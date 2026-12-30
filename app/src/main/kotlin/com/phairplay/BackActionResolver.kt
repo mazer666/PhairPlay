@@ -73,7 +73,7 @@ object BackActionResolver {
      *
      * WHY these five signals: the pairing PIN is shown before a stream starts, the
      * now-playing card is shown for audio-only playback, the photo screen is shown while
-     * a still image is on the television, and the two protocol states say that a sender is
+     * a still image is on the television, and the protocol states say that a sender is
      * connected. Each of them means the user is watching something — and pressing Back
      * should end that something instead of only moving the app away.
      *
@@ -89,10 +89,12 @@ object BackActionResolver {
         nowPlaying: NowPlayingInfo?,
         photoFrame: PhotoFrame?,
         airPlayState: ProtocolState,
-        dlnaState: ProtocolState
+        dlnaState: ProtocolState,
+        miracastState: ProtocolState = ProtocolState.DISABLED
     ): Boolean = pairingPin != null ||
         nowPlaying != null ||
         photoFrame != null ||
         airPlayState == ProtocolState.CONNECTED ||
+        miracastState == ProtocolState.CONNECTED ||
         dlnaState == ProtocolState.CONNECTED
 }

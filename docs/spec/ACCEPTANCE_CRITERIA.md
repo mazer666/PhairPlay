@@ -189,11 +189,11 @@ actually exists.
 The **binding** criteria for the milestones that are still open are the rounds
 AR-M6 … AR-M12 below and the round AR-V4 at the end of this document.
 
-## Milestone M6 – Miracast receiver (control plane, honest limits)
+## Milestone M6 – Miracast receiver and experimental video
 
 **Goal:** PhairPlay advertises itself as a WFD sink using the public Android APIs, and it says
-honestly where the platform allows nothing more. **No Miracast media is rendered** — the project
-contains neither an MPEG-TS demuxer nor a WFD decoder (FR-58 … FR-60).
+honestly where the platform allows nothing more. [CR-0002](../cr/CR-0002-wfd-video.md) adds a limited video test without
+changing native discovery support.
 
 | # | Criterion | How to Verify | Pass Condition |
 |---|---|---|---|
@@ -203,8 +203,8 @@ contains neither an MPEG-TS demuxer nor a WFD decoder (FR-58 … FR-60).
 | AC-M6.4 | `GET_PARAMETER` returns the sink capability set | same as AC-M6.3 | The response body contains `wfd_video_formats`, `wfd_audio_codecs`, `wfd_client_rtp_ports` and `wfd_content_protection` |
 | AC-M6.5 | A second concurrent WFD client is rejected | New test in `MiracastReceiverTest` that opens two real sockets against `WfdRtspServer` | The second client receives `RTSP/1.0 503 Service Unavailable` |
 | AC-M6.6 | When `WifiP2pManager` is unavailable or the runtime permission is missing, the receiver reports `ERROR` and the Home screen never shows "Advertising" | Existing unit test `start emits error when WifiP2pManager is unavailable` + instrumented test on the device | The unit test passes; on the device the Miracast card shows the error detail text and never the advertising text while the permission is missing |
-| AC-M6.7 | The app never requests a location permission at runtime | `grep -rn "requestPermissions" app/src/main` | The only occurrence is the `POST_NOTIFICATIONS` request in `MainActivity`; no location permission is requested |
-| AC-M6.8 | The documentation states that Miracast covers the discovery and control plane only and that no Miracast media is rendered | `grep -rn "MiracastDecoder\|MpegTs\|TsDemux" app/src/main` and `grep -n "control plane" README.md` | 0 matches in the sources (no decoder exists) and the README carries the statement |
+| AC-M6.7 | [Version-specific consent](../cr/CR-0004-miracast-consent.md) only on explicit activation | Run MiracastPermissionTest and DT-06a/b | No location request on API 33+. Earlier versions explain precise access before asking. Refusal leaves Miracast off |
+| AC-M6.8 | Document and verify the experimental video format | Review README, run `./gradlew :test-runner:test --tests "*WfdTransportTest"` and stream a moving dot using the [receiver profile](CODEC_MATRIX.md#2-miracast-wfd) | The tests pass, the dot moves, teardown restores Home and README explains discovery, audio and HDCP limits |
 
 **Definition of Done:** All 8 criteria pass. A Miracast sender that does not find PhairPlay is **not**
 a failure of these criteria — the criteria describe what PhairPlay itself does.

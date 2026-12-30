@@ -1,6 +1,8 @@
 package com.phairplay.settings
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -43,7 +45,7 @@ class SettingsRepository(private val context: Context) {
 
     /**
      * A [Flow] that emits the current [AppSettings] and re-emits whenever any
-     * setting changes. Never emits null — falls back to [AppSettings.DEFAULT].
+     * setting changes. Never emits null — uses device defaults for missing preferences.
      *
      * This flow is backed by DataStore, so it reads from disk asynchronously
      * and caches the value in memory.
@@ -102,12 +104,14 @@ class SettingsRepository(private val context: Context) {
 
     /**
      * Maps a raw DataStore [Preferences] snapshot to an [AppSettings] data class.
-     * Missing keys fall back to their default values in [AppSettings].
+     * Miracast also depends on the device grant when the switch has no stored value.
      */
     private fun Preferences.toAppSettings(): AppSettings = AppSettings(
         displayName        = this[Keys.DISPLAY_NAME]            ?: "",
         airPlayEnabled     = this[Keys.AIRPLAY_ENABLED]         ?: true,
-        miracastEnabled    = this[Keys.MIRACAST_ENABLED]        ?: true,
+        miracastEnabled    = MiracastPermission.initialEnabled(
+            this[Keys.MIRACAST_ENABLED], Build.VERSION.SDK_INT
+        ) { permission -> context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED },
         castEnabled        = this[Keys.CAST_ENABLED]            ?: true,
         dlnaEnabled        = this[Keys.DLNA_ENABLED]            ?: true,
         airPlayPinAuthEnabled = this[Keys.AIRPLAY_PIN_AUTH]     ?: false,

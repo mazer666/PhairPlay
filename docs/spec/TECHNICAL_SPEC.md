@@ -216,7 +216,7 @@ Data flows (sender → receiver):
 macOS/iOS  ──[mDNS]────────► MdnsService
 macOS/iOS  ──[RTSP/TCP:7000]► RtspHandler ──► VideoDecoder ──► SurfaceView
 macOS/iOS  ──[RTP/UDP]──────► AudioPlayer ──► AudioTrack
-Windows    ──[Wi-Fi P2P]────► MiracastReceiver (WFD RTSP, control plane only)
+Windows    ──[Wi-Fi P2P]────► MiracastReceiver (WFD RTSP, native discovery limited)
 Chrome/Android ──[Cast]─────► CastReceiver (Cast SDK, googletv flavour only)
 Windows/VLC/UPnP controller ──[SSDP/UDP:1900 + HTTP]► DlnaReceiver
                                 (discovery + control plane + GENA eventing)
@@ -262,7 +262,7 @@ isolation an explicit safety guarantee.
 | `RtspHandler` | `airplay/RtspHandler.kt` | Full RTSP state machine (OPTIONS→ANNOUNCE→SETUP→RECORD→TEARDOWN) |
 | `VideoDecoder` | `airplay/VideoDecoder.kt` | MediaCodec H.264 hardware decode → SurfaceView |
 | `AudioPlayer` | `airplay/AudioPlayer.kt` | AES-128-CTR decrypt → AAC/ALAC decode → AudioTrack |
-| `MiracastReceiver` | `miracast/MiracastReceiver.kt` | Wi-Fi Direct discovery + WFD RTSP control plane; **no media decode** (see §12.5) |
+| `MiracastReceiver` | `miracast/MiracastReceiver.kt` | Wi-Fi Direct discovery + WFD RTSP and experimental video (see §12.5) |
 | `CastReceiver` | `cast/CastReceiver.kt` (per flavour) | Google Cast Connect receiver on `googletv`; disabled stub on `firetv` (no Play Services) |
 | `DlnaReceiver` | `dlna/DlnaReceiver.kt` | Orchestrates the UPnP MediaRenderer: SSDP advertisement, description server, SOAP control plane, GENA eventing, playback and photo rendering |
 
@@ -774,7 +774,7 @@ Three limits are part of the protocol and are documented for the user:
    configuration exists, the media fetch and the GENA `NOTIFY` do not work;
    the discovery and the control plane do.
 3. **Miracast is a different protocol.** The Miracast stack implements the
-   discovery and the control plane only; no Miracast media is rendered
+   control plane and [experimental H.264 playback](CODEC_MATRIX.md#2-miracast-wfd)
    (FR-58 … FR-60). The DLNA renderer is the answer to "Windows and Android
    want to send a file to the TV", not to "Windows wants to mirror the screen".
 

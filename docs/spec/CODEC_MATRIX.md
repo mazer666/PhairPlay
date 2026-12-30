@@ -46,19 +46,40 @@ Owner: product track (`docs/spec/`)
 
 ## 2. Miracast (WFD)
 
-> **Status: none of these codecs is decoded by PhairPlay.** The table describes the
-> WFD standard and what a Miracast sink would need; the project implements the
-> discovery and the control plane only (FR-14, FR-60). The rows are the
-> *capability announcement* of the control plane, not a promise of playback.
+> This table describes standard WFD capabilities. Playback is limited to
+> the experimental receiver profile below. Native Windows and Smart View
+> playback remain unverified. HEVC and protected content are unsupported.
+
+**Negotiated UDP sessions.** The sink connects to a Wi-Fi Direct source
+group owner identified by Android 12+ or to the private peer sending a clear
+MS-MICE Source Ready request. It offers 640 × 480, 1280 × 720 and 1920 × 1080
+AVC and 48 kHz 16-bit stereo LPCM. RTP payload 33 carries up to seven TS
+packets. Each picture needs one PES with PTS, a complete header in the first
+packet and in-band SPS/PPS before the first IDR. A private stream carries
+WFD LPCM units. Limits are 1 MiB per picture and 64 KiB per audio PES.
+Packet loss discards partial data until an IDR. See [discovery limitations
+and manual tests](../cr/CR-0003-miracast-av.md).
+
+**Legacy TCP test profile (video only).**
+
+The receiver accepts unencrypted H.264 video at 1280 × 720 over TCP 7236
+on a trusted private network. It expects RTSP SETUP for interleaved channels
+0 and 1, followed by PLAY. Channel 0 carries RTP payload type 33 with one
+to seven 188-byte MPEG-TS packets. Video uses PID 0x1011, one PTS-only PES
+per picture and a marker on the last RTP packet of each picture. The first
+picture must be an IDR with SPS and PPS. Use four-byte Annex B prefixes
+and a fixed format throughout the session. Channel 1 is reserved for RTCP.
+Limits are 1 MiB per picture, 4096 bytes per parameter set and 1328 bytes
+per interleaved packet. The connection times out after 15 seconds of inactivity.
 
 | Category | Codec / Format | Status | Notes |
 |---|---|---|---|
-| Video (Mandatory) | H.264 AVC — Constrained High Profile (CHP) and Constrained Baseline Profile (CBP), up to Level 4.2 | **Required** | WFD spec primary codec — *announced, not decoded* |
+| Video (Mandatory) | H.264 AVC — Constrained High Profile (CHP) and Constrained Baseline Profile (CBP), up to Level 4.2 | **Required** | Hardware AVC for the experimental profile only |
 | Video (Optional / 4K) | H.265 HEVC | Optional | Newer senders (Windows 11 / Android 10+) |
-| Audio (Mandatory) | LPCM 16-bit / 48 kHz (mono, stereo) | **Required** | WFD baseline audio — *announced, not decoded* |
+| Audio (Mandatory) | LPCM 16-bit / 48 kHz (mono, stereo) | **Required** | Stereo on the negotiated UDP path |
 | Audio (Optional) | AAC-LC, AAC-HE | Optional | More efficient than LPCM |
 | Audio (Surround – Optional) | AC-3 (Dolby Digital) | Optional | When sender/display supports it |
-| Container | MPEG-TS (MPEG Transport Stream) | **Required** | Standard WFD stream encapsulation — *no demuxer in the project* |
+| Container | MPEG-TS (MPEG Transport Stream) | **Required** | Standard WFD stream encapsulation — *fixed video PID in the test profile* |
 | Max Resolution | 1080p @ 60fps | **Required** | Mandatory WFD baseline |
 | Max Resolution (Optional) | 4K UHD @ 60fps | Optional | Only on hardware that supports it |
 | DRM / Copy Protection | HDCP 2.x (hardware-based link protection) | **Required** | Negotiated during WFD setup — *the control plane reports `wfd_content_protection: none`* |

@@ -26,7 +26,7 @@ PhairPlay is a free, open-source, ad-free AirPlay 2 receiver for Android TV and 
 
 The AirPlay 2 stack is implemented end-to-end: mDNS advertising (with standby auto-recovery and Wi-Fi multicast lock), RTSP handshake (up to 1 MB payload support for iOS 17+ setups), HomeKit-style pairing, FairPlay key decryption, H.264 mirroring, AAC-ELD/AAC-LC/ALAC audio, NTP A/V sync, keep-screen-on display management, and DACP reverse remote.
 
-The **UPnP/DLNA MediaRenderer is implemented** — not planned. The package `com.phairplay.dlna` holds 29 production files: SSDP discovery, the device description server, the SOAP control plane (`ConnectionManager`, `AVTransport`, `RenderingControl`), GENA eventing and the Samsung Smart View extension. Miracast and Google Cast are still control-plane only.
+The **UPnP/DLNA MediaRenderer is implemented** — not planned. The package `com.phairplay.dlna` holds 29 production files: SSDP discovery, the device description server, the SOAP control plane (`ConnectionManager`, `AVTransport`, `RenderingControl`), GENA eventing and the Samsung Smart View extension. Miracast includes experimental H.264 video and stereo LPCM reception. Google Cast remains control-plane only.
 
 > **Nothing in this README has been tested on a television.** No device test has ever been executed — 0 of the 22 device procedures (the 16 cases of [`docs/guides/DEVICE_TEST_PLAN.md`](docs/guides/DEVICE_TEST_PLAN.md) plus DT-17 … DT-22) have been run, because no television was available. Everything below is proven by the automated test suite and by reading the code. What that does **not** say is listed under [Known Limitations](#known-limitations).
 
@@ -105,10 +105,10 @@ never run on a device either.
 
 ### App & Platform
 - Android TV / Fire TV app shell with foreground service and status UI
-- Multi-protocol receiver architecture: AirPlay 2 and the UPnP/DLNA MediaRenderer implemented, Google Cast and Miracast in development (control plane only)
+- Multi-protocol receiver architecture: AirPlay 2 and the UPnP/DLNA MediaRenderer implemented, Google Cast and Miracast in development
 - Each protocol can be toggled on/off independently in Settings
 - Works on Google TV (Android 10+) and Fire TV (Android 7+)
-- Miracast Wi-Fi Direct / WFD advertisement and RTSP control-plane
+- Miracast Wi-Fi Direct advertisement and experimental H.264 playback over the local network. Without Wi-Fi Direct access, Miracast starts disabled on a fresh install. On Android 13+, turn it on in Settings and allow Nearby devices. If a saved switch is already on and Home shows Error, turn it off and back on. If Android suppresses the prompt, grant access in Android app settings and restart PhairPlay. On Android 12 and earlier, allow precise location while using the app so Wi-Fi Direct can advertise the receiver. PhairPlay does not read or store your location.
 - Google TV Cast Connect SDK lifecycle (full testing requires Cast app ID)
 - Interface in English, German and French — 80 text keys, complete in all three languages (right-to-left layouts are not covered yet)
 - Zero ads, zero analytics, zero internet required
@@ -120,7 +120,7 @@ never run on a device either.
 - **Apple Music in-app audio** — protected on every AirPlay path; use system audio output instead
 - **Buffered audio playback** (AirPlay 2 type 103) — accepted but not played back yet
 - **Cloud/remote streaming** — local network only
-- **Miracast renders no media** — the Wi-Fi Direct advertisement and the RTSP control plane work, the MPEG-TS media path does not exist
+- **Miracast** can play unencrypted H.264 with stereo LPCM on a trusted private network. Windows (Win+K) and Samsung Smart View may not list PhairPlay because Android reserves native display advertising for system apps. Neither sender has been verified. Protected video is unsupported. See [connection checks](docs/cr/CR-0003-miracast-av.md).
 - **Google Cast needs a registered app ID** — without one the SDK degrades gracefully and no Cast session can be tested end to end
 - **A UPnP renderer does not receive the file — it fetches it itself.** A `file:///` URI points at the *sender's* disk, which the television cannot read. A local file therefore only works when it is reachable over the network (`http` / `https`); see [`docs/guides/CASTING_TO_A_TV.md`](docs/guides/CASTING_TO_A_TV.md)
 - **The DLNA media URI accepts only `http` and `https`.** The `file`, `smb` and `ftp` schemes a real control point may send are refused — a peer in the local network must not be able to make the television open an arbitrary address. A control point that offers a local file therefore needs an `http` URL that the television can reach; see [`docs/guides/CASTING_TO_A_TV.md`](docs/guides/CASTING_TO_A_TV.md)
@@ -303,7 +303,7 @@ workarounds are in [`docs/guides/CASTING_TO_A_TV.md`](docs/guides/CASTING_TO_A_T
 - **FairPlay-protected video** (Netflix, Disney+, Apple TV+) cannot be mirrored — this is Apple's DRM, not a PhairPlay limitation.
 - **Buffered audio (AirPlay 2 type 103)** is accepted but not yet played back.
 - **Google Cast** requires a registered Cast app ID for end-to-end testing; see [docs/guides/CAST_APP_ID.md](docs/guides/CAST_APP_ID.md).
-- **Miracast** — Wi-Fi Direct and RTSP control plane work; MPEG-TS media decode is future work.
+- **Miracast** — see the [supported video format and limits](docs/spec/CODEC_MATRIX.md#2-miracast-wfd).
 - **The DLNA renderer has never been seen in a picker.** Whether the television shows up in the VLC renderer list, in Windows "Cast to device" or in BubbleUPnP is unconfirmed — that needs a real television and a real control point (device test plan DT-08 / DT-09).
 - **Samsung Smart View visibility is unconfirmed.** PhairPlay answers the Samsung discovery and serves the DIAL documents, but whether a Samsung TV shows the entry in its Smart View list depends on the TV model and on the Android / Smart View version. Only a real Samsung TV can answer that.
 - **The DLNA media path over plain `http://` is probably blocked on API 35.** The app declares no `network_security_config.xml`, so the platform default refuses cleartext traffic. Whether a control point can push a video at all is therefore unproven.

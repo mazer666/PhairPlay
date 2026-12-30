@@ -23,9 +23,7 @@ to the step; that guide holds the exact texts and paths.
    release key?** This decides which fingerprint you register for Google Cast
    and whether a GitHub-installed PhairPlay can later be upgraded by the Play
    build without an uninstall.
-3. **Do you remove the Miracast claim from the listing?** The app cannot start
-   the Wi-Fi Direct advertisement on Android 10+, because the permissions are
-   never requested at runtime. The recommendation is to remove it.
+3. **Do you remove the Miracast claim from the listing?** Discovery requires consent on Android 13+ and may fail on older systems. Only direct LAN playback has been verified.
 
 ---
 
@@ -75,7 +73,7 @@ before a release can be reviewed.
 | 2.9 | Financial features | *App content → Financial features* | **My app doesn't provide any financial features** | `../guides/GOOGLE_PLAY_STORE.md` §3 Step 3 | ☐ |
 | 2.10 | Health | *App content → Health* | **My app does not provide any health features** | `../guides/GOOGLE_PLAY_STORE.md` §3 Step 3 | ☐ |
 | 2.11 | Foreground service permissions | *App content → Foreground service permissions* | Check **Connected device** (Wi-Fi Direct / LAN media receiver). Paste the description from the guide. Provide the **20-second video link** from step 0.8. Choose the use case **"Continuous Data Transfer to an External Device"** | `../guides/GOOGLE_PLAY_STORE.md` §3 Step 3; the manifest side is `app/src/main/AndroidManifest.xml:180-183` | ☐ |
-| 2.12 | Permissions declaration (if the console asks) | *App content → Permissions declaration* | It appears because the manifest declares the location permissions. The answer: they are a **Wi-Fi Direct prerequisite on API ≤ 32**, are **never requested at runtime**, and `NEARBY_WIFI_DEVICES` carries `neverForLocation` | `app/src/main/AndroidManifest.xml:62-72`; `PRIVACY.md` §6 | ☐ |
+| 2.12 | Permissions declaration (if the console asks) | *App content → Permissions declaration* | It appears because the manifest declares the location permissions. The answer: they are a **Wi-Fi Direct prerequisite on API ≤ 32**, are requested only when enabling Miracast, and `NEARBY_WIFI_DEVICES` carries `neverForLocation` | `app/src/main/AndroidManifest.xml:62-72`; `PRIVACY.md` §6 | ☐ |
 
 ---
 
@@ -110,7 +108,7 @@ exist before that.*
 | 4.4 | **Read the app signing SHA-1** | *Test and release → Setup → App signing* → *App signing key certificate* | Copy the **SHA-1** fingerprint. This is the certificate of the key that signs the APKs the devices install — **not** the upload key | `../guides/GOOGLE_PLAY_STORE.md` §5 | ☐ |
 | 4.5 | Register the Google Cast Application ID | [cast.google.com/publish](https://cast.google.com/publish) → *Add new application* | **Application name:** `PhairPlay` · **Application type:** *Receiver app* · **Platform:** *Android TV* · **Android package name:** `com.phairplay.googletv` · **SHA-1 fingerprint:** the one from step 4.4 (or the local one if you chose Branch B) | `../guides/CAST_APP_ID.md`; the script is `scripts/cast-registration-info.sh` | ☐ |
 | 4.6 | Bake the Application ID into the build | outside the console | `export PHAIRPLAY_CAST_APP_ID=<CC…>` before the Gradle call — the empty default makes the receiver report `ERROR` instead of advertising | `app/build.gradle.kts:17-20`, `:35` | ☐ |
-| 4.7 | Save the release notes | *Internal testing → Create new release → Release notes* | Paste the notes and add the limitations: no device test executed, Miracast is discovery and control plane only, the Cast path needs the registered ID | `../guides/RELEASING.md` | ☐ |
+| 4.7 | Save the release notes | *Internal testing → Create new release → Release notes* | Paste the notes and add the limitations: TV acceptance pending, Miracast video is limited to a single experimental H.264 format, the Cast path needs the registered ID | `../guides/RELEASING.md` | ☐ |
 
 ---
 
@@ -144,7 +142,7 @@ exist before that.*
 | 7.1 | Wait for the 14 days | the Dashboard | The 14-day countdown starts when the 12th tester opts in. If a tester opts out, the clock restarts for them | `../compliance/GOOGLE_PLAY_COMPLIANCE.md` §E | ☐ |
 | 7.2 | Apply for production access | **Dashboard → Apply for production** | Answer the three sections: *About your closed test* (how you recruited, how they engaged), *About your app*, *About the testing* | `../compliance/GOOGLE_PLAY_COMPLIANCE.md` §E | ☐ |
 | 7.3 | Cut the stable release | outside the console | `./scripts/release.sh v1.0.0` — the version bump, the tag and the three assets happen there. The version in `app/build.gradle.kts` must be `1.0.0` | `scripts/release.sh`; `../guides/RELEASING.md` | ☐ |
-| 7.4 | Write the release notes | *Production → Create new release → Release notes* | Include the limitations: the AirPlay stack was never validated on a device, Miracast is discovery and control plane only, the DLNA media path depends on the cleartext decision, and the only component that talks beyond the LAN is the Google Cast SDK on the Google TV flavour | `docs/project/RELEASE_READINESS.md` §7 | ☐ |
+| 7.4 | Write the release notes | *Production → Create new release → Release notes* | Include the limitations: the AirPlay stack was never validated on a device, Miracast video is limited to a single experimental H.264 format, the DLNA media path depends on the cleartext decision, and the only component that talks beyond the LAN is the Google Cast SDK on the Google TV flavour | `docs/project/RELEASE_READINESS.md` §7 | ☐ |
 | 7.5 | Roll out to production | *Production → Start rollout* | Start with a **staged rollout** (a percentage of users), then raise it | — | ☐ |
 | 7.6 | Decide the Fire TV store channel | a second app entry | Amazon Appstore (the native channel on Fire TV) or a second Play listing for `com.phairplay.firetv` | `docs/project/RELEASE_READINESS.md` §5 | ☐ |
 

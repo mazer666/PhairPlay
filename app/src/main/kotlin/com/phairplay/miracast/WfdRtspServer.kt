@@ -8,6 +8,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import android.view.Surface
+import java.io.DataInputStream
 import java.io.OutputStream
 import java.net.ServerSocket
 import java.net.Socket
@@ -34,6 +36,7 @@ import java.net.Socket
  *   server.stop()         // closes the socket and reports the end of the session
  */
 internal class WfdRtspServer(
+    private val surfaceProvider: () -> Surface? = { null },
     private val onSessionStarted: () -> Unit,
     private val onSessionStopped: () -> Unit
 ) {
@@ -72,32 +75,109 @@ internal class WfdRtspServer(
         }
     }
 
+    @Synchronized private fun claim(socket: Socket): Boolean {
+        if (!running || activeClient != null) return false
+        activeClient = socket
+        return true
+    }
+
+    fun connect(scope: CoroutineScope, address: java.net.InetAddress, port: Int, control: Socket?): Socket? {
+        if (!address.isSiteLocalAddress || port !in 1024..65535 || !scope.isActive) return null
+        val socket = Socket()
+        if (!claim(socket)) {
+            socket.close()
+            return null
+        }
+        scope.launch(Dispatchers.IO) {
+            socket.use {
+                try {
+                    socket.connect(java.net.InetSocketAddress(address, port), 5000)
+                    WfdSession(surfaceProvider) {
+                        if (!sessionStarted && running) {
+                            sessionStarted = true
+                            onSessionStarted()
+                        }
+                    }.run(socket)
+                } catch (e: Exception) {
+                    if (running) Logger.w("WFD source disconnected: ${e.javaClass.simpleName}")
+                } finally {
+                    if (sessionStarted) {
+                        sessionStarted = false
+                        onSessionStopped()
+                    }
+                    activeClient = null
+                }
+            }
+        }.invokeOnCompletion {
+            runCatching { socket.close() }
+            runCatching { control?.close() }
+        }
+        return socket
+    }
+
     private fun runServer(scope: CoroutineScope) {
         try {
             serverSocket = ServerSocket(MiracastReceiver.WFD_RTSP_PORT)
             Logger.i("WFD RTSP server listening on port ${MiracastReceiver.WFD_RTSP_PORT}")
             while (running && scope.isActive) {
                 val client = serverSocket!!.accept()
-                if (activeClient != null && !activeClient!!.isClosed) {
-                    sendServiceUnavailable(client)
+                if (!running || activeClient != null) {
+                    client.use { runCatching { sendServiceUnavailable(it) } }
+                    continue
+                }
+                if (!client.inetAddress.isSiteLocalAddress && !client.inetAddress.isLoopbackAddress) {
                     client.close()
                     continue
                 }
-                activeClient = client
-                handleClient(client)
+                if (!claim(client)) { client.close(); continue }
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        handleClient(client)
+                    } finally {
+                        activeClient = null
+                    }
+                }
             }
         } catch (e: Exception) {
             if (running) Logger.e("WFD RTSP server error", e)
+        } finally {
+            serverSocket?.close()
         }
     }
 
     private fun handleClient(socket: Socket) {
+        val video = WfdVideo(surfaceProvider)
         try {
-            val input = socket.getInputStream()
+            socket.soTimeout = 15_000
+            val input = DataInputStream(socket.getInputStream().buffered(16 * 1024))
+            val media by lazy { WfdTransport(video::render) }
+            var setup = false
+            var playing = false
             val output = socket.getOutputStream()
             while (running && !socket.isClosed) {
+                input.mark(1)
+                val first = input.read()
+                if (first < 0) break
+                if (first == 36) {
+                    require(playing)
+                    media.readPacket(input)
+                    continue
+                }
+                require(first in 65..90)
+                input.reset()
                 val request = requestReader.read(input) ?: break
+                when (request.method) {
+                    "SETUP" -> {
+                        require(!setup && request.headers["Transport"] == "RTP/AVP/TCP;unicast;interleaved=0-1")
+                        setup = true
+                    }
+                    "PLAY", "PAUSE" -> {
+                        require(setup && request.headers["Session"] == WFD_SESSION_ID)
+                        playing = request.method == "PLAY"
+                    }
+                }
                 currentCSeq = request.headers["CSeq"]?.toIntOrNull() ?: 0
+                if (request.method == "TEARDOWN") video.finish()
                 val response = routeRequest(request)
                 sendResponse(output, response)
                 if (request.method == "TEARDOWN") break
@@ -110,7 +190,7 @@ internal class WfdRtspServer(
             } catch (e: Exception) {
                 Logger.e("Error closing WFD RTSP client socket (non-fatal)", e)
             }
-            activeClient = null
+            runCatching { video.close() }.onFailure { Logger.w("WFD decoder release failed") }
             if (sessionStarted) {
                 sessionStarted = false
                 onSessionStopped()
@@ -119,7 +199,7 @@ internal class WfdRtspServer(
     }
 
     internal fun routeRequest(request: RtspRequest): RtspResponse {
-        Logger.d("WFD RTSP ${request.method} ${request.uri}")
+        Logger.d("WFD RTSP request received")
         return when (request.method) {
             "OPTIONS" -> RtspResponse(
                 statusCode = 200,

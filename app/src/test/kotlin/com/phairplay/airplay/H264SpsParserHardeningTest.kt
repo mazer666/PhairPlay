@@ -1,5 +1,7 @@
 package com.phairplay.airplay
 
+import com.phairplay.media.H264SpsParser
+
 import com.phairplay.airplay.SpsTestData.SpsBitWriter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

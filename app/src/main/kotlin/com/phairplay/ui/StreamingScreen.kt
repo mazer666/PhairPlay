@@ -36,6 +36,7 @@ class StreamingScreen @JvmOverloads constructor(
         setPadding(24, 16, 24, 16)
         visibility = GONE
     }
+    internal var wfdActive = false
     private var lastDimensions: List<Int> = emptyList()
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
@@ -86,7 +87,8 @@ class StreamingScreen @JvmOverloads constructor(
     private fun applyAspectFit() {
         StreamStats.displayRefreshHz = display?.refreshRate ?: 0f
         if (width <= 0 || height <= 0) return
-        val dimensions = listOf(StreamStats.videoWidth, StreamStats.videoHeight, width, height)
+        val dimensions = if (wfdActive) listOf(1280, 720, width, height)
+            else listOf(StreamStats.videoWidth, StreamStats.videoHeight, width, height)
         if (dimensions == lastDimensions) return
         lastDimensions = dimensions
         val (sx, sy) = VideoAspectFit.scale(dimensions[0], dimensions[1], width, height)

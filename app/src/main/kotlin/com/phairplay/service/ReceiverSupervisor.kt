@@ -181,7 +181,14 @@ internal class ReceiverSupervisor(
         _miracastState.value = ProtocolState.ADVERTISING
         miracastReceiver = MiracastReceiver(
             context = context,
-            onStateChanged = { state -> _miracastState.value = state }
+            surfaceProvider = {
+                if (_airPlayState.value == ProtocolState.CONNECTED ||
+                    _dlnaState.value == ProtocolState.CONNECTED) null else surfaceProvider()
+            },
+            onStateChanged = { state ->
+                _miracastState.value = state
+                if (state == ProtocolState.CONNECTED) bringToFront()
+            }
         ).also { it.start() }
         Logger.d("Miracast receiver started")
     }

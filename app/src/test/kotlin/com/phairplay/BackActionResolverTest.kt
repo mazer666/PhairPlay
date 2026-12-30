@@ -240,4 +240,9 @@ class BackActionResolverTest {
 
         assertFalse(active)
     }
+    @Test fun backEndsMiracastPlayback() {
+        assertTrue(BackActionResolver.isSessionActive(
+            null, null, null, ProtocolState.DISABLED, ProtocolState.DISABLED, ProtocolState.CONNECTED
+        ))
+    }
 }

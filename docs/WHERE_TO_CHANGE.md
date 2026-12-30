@@ -109,7 +109,7 @@ and ALAC). `test-runner/` holds the **JVM test module** that CI runs — see
 | …the **screen mirroring** (the video path) | `app/src/main/kotlin/com/phairplay/airplay/handshake/MirrorStreamServer.kt` (reassembly) → `app/src/main/kotlin/com/phairplay/airplay/handshake/MirrorCrypto.kt` (AES-128-CTR) → `app/src/main/kotlin/com/phairplay/airplay/VideoDecoder.kt` (MediaCodec) | FR-33, NFR-02 |
 | …the **frame queue** or the memory budget of the mirror | `app/src/main/kotlin/com/phairplay/airplay/handshake/MirrorFrameQueue.kt` | SEC-02 in [`SECURITY.md`](../SECURITY.md) |
 | …the **RTP interleaving** and the FU-A reassembly | `app/src/main/kotlin/com/phairplay/airplay/RtpInterleaved.kt` | SEC-03 in the audit — the unit is capped at 8 MB |
-| …the **H.264 SPS parser** (the resolution of the stream) | `app/src/main/kotlin/com/phairplay/airplay/H264SpsParser.kt` | NFR-12 |
+| …the **H.264 SPS parser** (the resolution of the stream) | `app/src/main/kotlin/com/phairplay/media/H264SpsParser.kt` | NFR-12 |
 | …the **audio** (AAC-ELD / AAC-LC) | `app/src/main/kotlin/com/phairplay/airplay/handshake/AudioStreamServer.kt` (the UDP/RTP audio path), `app/src/main/kotlin/com/phairplay/airplay/handshake/AudioReorderBuffer.kt` (the order and the resends) and `app/src/main/kotlin/com/phairplay/airplay/AudioPlayer.kt` (the AudioTrack) | FR-12, FR-35 |
 | …the **audio decoding thread** (the codec and the track in one owner) | `app/src/main/kotlin/com/phairplay/airplay/handshake/AudioPlaybackEngine.kt` | — |
 | …the **RAOP resend request** | `app/src/main/kotlin/com/phairplay/airplay/handshake/RaopControlChannel.kt` | — |

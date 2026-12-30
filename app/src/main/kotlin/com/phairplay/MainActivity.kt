@@ -143,7 +143,8 @@ class MainActivity : AppCompatActivity() {
         nowPlaying = binder.nowPlaying,
         photoFrame = binder.photoFrame,
         airPlayState = binder.airPlayState,
-        dlnaState = binder.dlnaState
+        dlnaState = binder.dlnaState,
+        miracastState = binder.miracastState
     )
 
     // ─── View Setup ──────────────────────────────────────────────────────────
@@ -354,6 +355,8 @@ class MainActivity : AppCompatActivity() {
         val photoFrame = binder.photoFrame
         val nowPlaying = binder.nowPlaying
         val pin = binder.pairingPin
+        streamingScreen.wfdActive = binder.miracastState == ProtocolState.CONNECTED &&
+            binder.airPlayState != ProtocolState.CONNECTED && binder.dlnaState != ProtocolState.CONNECTED
         when {
             // PIN pairing (access control) happens before streaming — show the code over everything.
             pin != null -> showPinScreen(pin)
@@ -363,6 +366,7 @@ class MainActivity : AppCompatActivity() {
             photoFrame != null -> showPhotoScreen(photoFrame)
             binder.airPlayState == ProtocolState.CONNECTED -> showStreamingScreen()
             binder.dlnaState == ProtocolState.CONNECTED -> showStreamingScreen()
+            streamingScreen.wfdActive -> showStreamingScreen()
             else -> hideStreamingScreen()
         }
     }

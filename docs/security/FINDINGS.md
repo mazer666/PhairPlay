@@ -30,7 +30,7 @@ off or by suppressing a lint.
 | SEC-03 | The FU-A reassembly buffer has no upper bound | S2 | **fixed** |
 | SEC-04 | A device in the LAN can make the television fetch an arbitrary URL (DLNA) | S2 | **fixed (this cycle)** |
 | SEC-05 | Personal data is written to the log | S3 | **fixed (this cycle)** |
-| SEC-06 | The Miracast permissions are declared but never requested | S3 | accepted — owner decision |
+| SEC-06 | Miracast discovery can lack permission on legacy Android | S3 | accepted — owner decision |
 | SEC-07 | A release build logs nothing | S3 | **open** |
 | SEC-08 | Three files bypass the central log reduction | S4 | **fixed (this cycle)** |
 | SEC-09 | The GENA callback guard checks one address and connects to another | S4 | accepted for v1.0.0 |
@@ -244,29 +244,16 @@ control that the metadata really was parsed, so there was something to leak),
 
 ---
 
-### SEC-06 — The Miracast permissions are declared but never requested
+### SEC-06 — Miracast discovery can lack permission on legacy Android
 
 **Severity:** S3
 **Location:** `app/src/main/AndroidManifest.xml:56`–`:71`,
 `app/src/main/kotlin/com/phairplay/miracast/MiracastReceiver.kt:206`
 **Status:** **accepted — owner decision**
 
-**The facts.** `CHANGE_WIFI_STATE`, `NEARBY_WIFI_DEVICES`, `ACCESS_FINE_LOCATION`
-and `ACCESS_COARSE_LOCATION` are declared. The only runtime permission the app ever
-requests is `POST_NOTIFICATIONS` (`app/src/main/kotlin/com/phairplay/MainActivity.kt:301`).
-A declared permission is not a granted permission, so on Android 10 and later the
-Miracast receiver never starts.
-
-**Damage potential.** No security damage — the feature is dead rather than dangerous.
-The privacy damage would be in the *fix*: asking for `ACCESS_FINE_LOCATION` in order
-to mirror a screen is the most privacy-sensitive request in the manifest.
-
-**Why it is accepted.** The location permissions are already capped at API 32
-(`android:maxSdkVersion="32"`) and `NEARBY_WIFI_DEVICES` carries
-`android:usesPermissionFlags="neverForLocation"`, so a current television does not
-declare a location permission at all. Making the feature work means a runtime
-request for a location permission — a **product** decision (is Miracast worth a
-location prompt?), not a security decision. It is listed in §4.
+**Scope.** See [Wi-Fi Direct consent](PERMISSIONS.md#3-runtime-consent-for-wi-fi-direct).
+On API 32 and below the receiver requests precise location only when the user enables Miracast. The Android 13+
+request uses Nearby devices with `neverForLocation`.
 
 ---
 
@@ -681,7 +668,7 @@ case; the decision is about the interoperability promise, not about security.
 | O-2 | May the DLNA renderer fetch a **public** address? | Yes — the control point decides which medium the owner wants to see, and PhairPlay itself sends nothing | A restriction to the local subnet would break a legitimate media server in the cloud |
 | O-3 | May the DLNA renderer follow a **host name**? | Yes, and the name is **not** resolved — a name that points at a link-local address stays a residual risk | Resolving the name would send a DNS query from the television, and a name can still point anywhere |
 | O-4 | Should the DLNA stack be able to fetch **cleartext** HTTP? | No — the platform default blocks it, so the DLNA media path does not work on API 28+ (SEC-10) | A network security configuration would allow it, and with it the media URL of SEC-01/SEC-04 could leave the network |
-| O-5 | Should the Miracast feature ask for a **location permission**? | No — the permission is declared but never requested, so the feature is dead on Android 10+ (SEC-06) | Asking for it would work, and it is the most privacy-sensitive request in the manifest |
+| O-5 | Should Miracast request location access? | Only through Android 12 on explicit activation (SEC-06) | Needed for Wi-Fi Direct discovery |
 | O-6 | Should a **release build** write warnings and errors to the log? | No — a release build writes nothing, and `PRIVACY.md` §5 promises exactly that (SEC-07) | A release tree would make a field crash diagnosable, and the privacy policy would have to change with it |
 | O-7 | Should the AirPlay PIN be **locked out per sender** instead of per receiver? | No — the lockout is per receiver (SEC-13) | A per-sender lockout would stop an attacker from locking the owner out of the pairing |
 

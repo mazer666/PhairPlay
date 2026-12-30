@@ -74,7 +74,7 @@ evidence is **open**, never "probably fine". The open points are listed in
 - FR-08: Accept Screen Mirroring connections from **macOS 12+** and **iOS/iPadOS 13+** via RTSP on TCP port 7000. · **INT**
 - FR-09: Complete the RTSP handshake (OPTIONS → SETUP → ANNOUNCE → RECORD) without errors. · **INT**
 - FR-10: Reject second concurrent AirPlay connection with RTSP 503. · **INT**
-- FR-11: Auto-reconnect and resume advertising after connection loss. *(Status: implemented for the AirPlay receiver and the DLNA renderer — `PhairPlayService.registerNetworkCallback` re-advertises when the last network was lost; the DLNA renderer additionally rebuilds its description server when the device came back with a new address. FR-61 makes this binding for every enabled receiver. The Miracast and Cast receivers have no re-advertisement path — Miracast is a control plane only (ADR-004) and Cast needs a registered application ID.) OPEN POINT (v4.0): the re-advertisement path is implemented for the AirPlay receiver and for the DLNA renderer only. Backlog B-03.* · **INT**
+- FR-11: Auto-reconnect and resume advertising after connection loss. *(Status: implemented for the AirPlay receiver and the DLNA renderer — `PhairPlayService.registerNetworkCallback` re-advertises when the last network was lost; the DLNA renderer additionally rebuilds its description server when the device came back with a new address. FR-61 makes this binding for every enabled receiver. The Miracast and Cast receivers have no re-advertisement path — Miracast has limited discovery (ADR-004) and Cast needs a registered application ID.) OPEN POINT (v4.0): the re-advertisement path is implemented for the AirPlay receiver and for the DLNA renderer only. Backlog B-03.* · **INT**
 - FR-12: Accept **audio-only AirPlay** streams (music, podcasts) from macOS and iOS senders, playing audio through the TV speakers without requiring a video stream. · **INT**
 
 
@@ -84,17 +84,15 @@ evidence is **open**, never "probably fine". The open points are listed in
 
 ### 1.3 Miracast Receiver
 
-> **Implementation status: control plane only.** PhairPlay advertises itself as a WFD
-> sink and answers the WFD RTSP handshake, but **no Miracast media is rendered** —
-> the project contains neither an MPEG-TS demuxer nor a WFD decoder, and a
-> sideloaded app cannot become a Wi-Fi Display sink anyway, because the API that
-> registers a sink is a hidden system API (ADR-004, FR-58 … FR-60).
+> [CR-0002](../cr/CR-0002-wfd-video.md) adds experimental H.264 playback
+> over a direct local connection. Standard Wi-Fi
+> Display discovery still depends on hidden system APIs (ADR-004).
 
 - FR-13: Discover and accept incoming Miracast (Wi-Fi Display / WFD) connection requests. *(Status: partially implemented — the Wi-Fi Direct service `_wfd._tcp` is advertised and the WFD RTSP control port 7236 is opened. A sender that requires the hidden Wi-Fi Display API does not connect; see FR-58.)* · **INT**
 - FR-14: Negotiate the WFD session (capability exchange, RTSP-WFD handshake). *(Status: implemented for the control plane — `OPTIONS`, `GET_PARAMETER`, `SET_PARAMETER`, `SETUP`, `PLAY`, `PAUSE`, `TEARDOWN` are answered; the capability set reports H.264 CHP/CBP and LPCM. Proof: `MiracastReceiverTest`.)* · **INT**
-- FR-15: Decode and display the incoming video stream from the Miracast sender per the codec matrix below. *(Status: not implemented — no MPEG-TS demuxer, no WFD video decoder. Out of scope, see §3.)* · **INT**
-- FR-16: Play audio from the Miracast stream per the codec matrix below. *(Status: not implemented — same reason as FR-15.)* · **INT**
-- FR-17: Support Windows 10+, Android, and Samsung Galaxy as Miracast senders (Phase 3+). *(Status: not verifiable — without a media path there is no end-to-end sender compatibility; the control plane is tested against a synthetic RTSP client only.)* · **INT**
+- FR-15: Decode and display the [local test profile](CODEC_MATRIX.md#2-miracast-wfd) with hardware AVC. The negotiated profile is experimental (see [CR-0003](../cr/CR-0003-miracast-av.md)). · **INT**
+- FR-16: Play audio from the Miracast stream per the codec matrix below. *(Status: experimental stereo LPCM over UDP, native senders unverified.)* · **INT**
+- FR-17: Support Windows 10+, Android, and Samsung Galaxy as Miracast senders (Phase 3+). *(Status: not verifiable — direct LAN tests bypass native Wi-Fi Direct negotiation.)* · **INT**
 - FR-18: Show the Miracast connection state on the HomeScreen status card. *(Status: implemented — `MiracastReceiver` emits `ProtocolState`, `HomeFragment` renders the card. The state must be "not available on this device" and not "Advertising" when the platform forbids the feature, see FR-59.)* · **INT**
 
 
@@ -130,7 +128,7 @@ evidence is **open**, never "probably fine". The open points are listed in
 |---|---|---|
 | Display name | Android device name | Name shown in sender pickers |
 | AirPlay enabled | ON | Enable/disable AirPlay service |
-| Miracast enabled | ON | Enable/disable Miracast service |
+| Miracast enabled | ON only with Wi-Fi Direct permission, otherwise OFF ([CR-0001](../cr/CR-0001-miracast-default.md)) | Enable/disable Miracast service |
 | Cast enabled | ON | Enable/disable Cast service |
 | AirPlay PIN auth | OFF | Require PIN for AirPlay connections |
 | Start on boot | OFF | Auto-start service on device boot |
@@ -188,7 +186,7 @@ actually does — not what a Miracast sink would do.
 
 - FR-58: The Miracast receiver MUST use public Android APIs only. It MUST NOT call hidden or system APIs (for example `WifiP2pManager.setWfdInfo`) and MUST NOT require the system permission `CONFIGURE_WIFI_DISPLAY`. A sideloaded app cannot obtain that permission, so an implementation that depends on it cannot work at all. *Implementation: `com.phairplay.miracast.MiracastReceiver` uses `WifiP2pManager` / `WifiP2pDnsSdServiceInfo` only.* · **INT**
 - FR-59: When `WifiP2pManager` is unavailable or the required runtime permission is not granted, the Miracast receiver MUST report an explicit "not available on this device" state and the HomeScreen MUST show that state. It MUST NOT report "Advertising". *Implementation: `MiracastReceiver.initializeWifiP2p`, `MiracastReceiver.registerP2pService`. **OPEN POINT (v4.0): the deviation still exists** — `ReceiverSupervisor.kt:175` sets `ProtocolState.ADVERTISING` before the receiver can report the error, so the home screen briefly claims to advertise a receiver that does not. Backlog B-06.* · **INT**
-- FR-60: The documentation MUST state that the Miracast implementation covers the discovery and control plane only (Wi-Fi Direct service advertisement, WFD RTSP handshake, capability exchange) and that no Miracast media is rendered: the project contains neither an MPEG-TS demuxer nor a WFD video/audio decoder. *Proof: `grep -rn "MiracastDecoder" app/src/main` → 0 matches.* · **INT**
+- FR-60: Document the experimental video profile and distinguish direct LAN playback from native Miracast interoperability. List the audio, discovery and protection limits in the codec matrix. · **INT**
 
 ### 1.11 Resilience and re-advertisement
 
@@ -270,7 +268,7 @@ actually does — not what a Miracast sink would do.
 - NFR-27: Every server socket of the app MUST bound the size and the duration of the requests it accepts and MUST answer an over-sized or expired request with a status code instead of allocating the payload. See FR-51 (DLNA HTTP), FR-63 (mirroring queue) and the RTSP limits of the AirPlay stack. · **INT**
 - NFR-28: If a protocol needs cleartext HTTP (the DLNA media fetch, the GENA `NOTIFY`, the DACP reverse channel), the app MUST declare a network security configuration that permits cleartext **only** for private LAN address ranges, and MUST NOT enable cleartext globally. As long as no such configuration exists, the affected features MUST be documented as unavailable — see the open point in the handover. **Corrected in v4.0 (2026-11-05): the cited proof does not exist — `app/src/main/res/xml/network_security_config.xml` is not in the repository (verified with `find app/src -name "network_security_config*"` → 0 matches). The requirement is therefore OPEN; the GENA `NOTIFY` and the DACP reverse command cannot work on a device that enforces the platform default. Backlog B-13.** *Proof when it is implemented: the file exists and lists no public domain; a device test plays an `http://` media URL from a local server.* · **INT**
 - NFR-29: Every log line of the app MUST be reduced before it is written: host part of an IP address, device-specific half of a MAC address, complete UUIDs, and the credentials and query string of a URL MUST be replaced by placeholders. The reduction MUST be active in every build, including release. *Implementation: `com.phairplay.util.Logger`, `LogRedactor`, `LogRedactionMode`. Proof: `LoggerTest`, `LogRedactorTest`.* · **INT**
-- NFR-30: The app MUST declare only the Android permissions it actually uses, and every declared permission MUST be justified in `PRIVACY.md`. A runtime permission MUST be requested only when the user switches the corresponding feature on, and the request MUST be preceded by a rationale. *Proof: the permission table in `PRIVACY.md` covers every `<uses-permission>` line of the manifest; `grep -rn "requestPermissions" app/src/main` lists only the notification permission.* · **INT+EXT**
+- NFR-30: The app MUST declare only the Android permissions it actually uses, and every declared permission MUST be justified in `PRIVACY.md`. A runtime permission MUST be requested only when the user switches the corresponding feature on, and the request MUST be preceded by a rationale. *Proof: the permission table in `PRIVACY.md` covers every `<uses-permission>` line of the manifest; inspect `SettingsFragment.changeMiracast` and the notification request in `MainActivity`.* · **INT+EXT**
 - NFR-31: A release build MUST write warnings and errors to the log (after the reduction of NFR-29); a release build that writes nothing makes a field failure undiagnosable. **Corrected in v4.0 (2026-11-05): this requirement is OPEN. `PhairPlayApp.kt:40` plants a log tree only under `BuildConfig.DEBUG`, so a release build writes nothing at all, and the cited proof test does not exist. Backlog B-15.** *Proof when it is implemented: a unit test with a release log tree asserts that an error is written and that a debug message is dropped.* · **INT**
 
 ### 2.4 Compatibility
@@ -313,12 +311,12 @@ actually does — not what a Miracast sink would do.
 | FairPlay DRM (streaming content) | See evaluation note below | Not in v1; v2 research item |
 | HomeKit / HAP pairing | Complex separate protocol | v3 roadmap |
 | WiDi (Intel) | EOL technology | Not planned |
-| Miracast media rendering (MPEG-TS demux, WFD video/audio decode) | No public Android API lets a sideloaded app act as a Wi-Fi Display sink; only the discovery and control plane are implemented | Out of scope — documented limitation, see FR-58 … FR-60 |
+| General Miracast playback | Only the FR-15 profile is implemented | General sender interoperability and arbitrary MPEG-TS layouts remain open |
 | DLNA media sources other than `http`/`https` (e.g. `file:///`, `smb://`) | A UPnP renderer fetches the media itself; a `file:///` URI points at the sender's disk and is not readable by the television | Not supported — documented limitation, see FR-50 and FR-57 |
 | Cloud / remote streaming | Security risk | Not planned |
 | Screen recording to file | Privacy concern | Not planned |
 | H.265 / HEVC decode (AirPlay) | Optional, hardware-gated | v2 optional (API check required) |
-| H.265 / HEVC decode (Miracast) | Subsumed by the Miracast media exclusion above — there is no Miracast media path at all | Out of scope (see the Miracast row) |
+| H.265 / HEVC decode (Miracast) | The experimental profile accepts only AVC | Out of scope (see the Miracast row) |
 | VP9 / AV1 decode (Cast) | Optional, API level gated (API 31+ for AV1) | v2 optional |
 | Dolby Atmos / AC-3 decode | Optional surround audio | v2 optional |
 | AirPlay audio grouping (multi-room) | Requires full AirPlay 2 stack | v3 roadmap |
@@ -366,8 +364,8 @@ macOS/iOS/tvOS and has never published an Android-compatible one.
 |---|---|---|---|
 | AirPlay 2 | macOS | 12 (Monterey)+ | Screen mirroring + audio-only |
 | AirPlay 2 | iOS / iPadOS | 13+ | Screen mirroring + audio-only |
-| Miracast | Windows | 10+ | Screen mirroring — *control plane only, see FR-58 … FR-60* |
-| Miracast | Android | 4.2+ | Screen mirroring — *control plane only, see FR-58 … FR-60* |
+| Miracast | Windows | 10+ | Screen mirroring — *native playback unverified, see FR-58 … FR-60* |
+| Miracast | Android | 4.2+ | Screen mirroring — *native playback unverified, see FR-58 … FR-60* |
 | Google Cast | Chrome browser | 72+ | Tab/screen cast — *requires a registered Cast app ID, see FR-70* |
 | Google Cast | Android | 5+ | Screen cast — *requires a registered Cast app ID, see FR-70* |
 | UPnP / DLNA | Windows | 10+ | "Cast to Device" / Windows Media Player |

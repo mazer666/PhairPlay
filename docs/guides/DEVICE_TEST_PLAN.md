@@ -302,7 +302,43 @@ adb logcat -d -s PhairPlay:V | tail -40
 
 ---
 
+### DT-06a — Miracast permission on Android 13+
+
+**How to verify** (FR-02, FR-04, NFR-30). Use a Wi-Fi Direct device with
+Wi-Fi enabled and a fresh installation without Nearby devices access.
+
+1. Verify Home shows Disabled for Miracast and Settings shows it off. Turn it on
+   and cancel the explanation. Reopen Settings and inspect the switch.
+2. Turn it on, confirm the explanation and deny the Android request.
+   Reopen Settings and inspect the switch again.
+3. Repeat and allow Nearby devices. Return Home and run
+   `adb shell ss -ltn | grep 7236`. Turn Miracast off and back on.
+
+**Pass condition.** Miracast starts disabled. No Nearby devices prompt on startup or disabling.
+Cancellation and denial leave Miracast off. Granting access persists the
+enabled switch, Home shows Advertising and port 7236 listens. Re-enabling
+with access granted skips both dialogs. No location prompt appears.
+This checks registration only. Run DT-06 separately for sender behaviour.
+
+### DT-06b — Miracast permission through Android 12
+
+On a test device with Wi-Fi Direct and location services enabled, disable
+Miracast and revoke location access for PhairPlay in Android settings.
+Open PhairPlay, enable Miracast, cancel the explanation and repeat, this
+time accepting the explanation. On Android 12 also test approximate access
+alone before granting precise access. Return to Home after each attempt.
+
+**Pass condition.** No location prompt at startup or on disabling. Cancellation,
+denial or approximate-only access leaves the switch off. With precise access
+while using the app, Home shows Advertising and `adb shell ss -ltn | grep 7236`
+shows a listener. Re-enabling with the grant skips the dialogs.
+
 ### DT-06 — Miracast from Windows
+
+Also run the [audio and reconnect checks](../cr/CR-0003-miracast-av.md#verification)
+with Windows and a separate Galaxy using Smart View. Record local DNS-SD
+visibility separately from native discovery. A successful DNS lookup alone
+cannot pass this test.
 
 **Needs hardware:** yes (Windows sender + Fire TV or Google TV).
 **Covers:** no AC in `docs/spec/ACCEPTANCE_CRITERIA.md` — see the gap list in
@@ -329,6 +365,9 @@ adb logcat -d -s PhairPlay:V | tail -60
 1. The TV is listed as a wireless display.
 2. The picture appears on the TV.
 3. The log shows the WFD RTSP server on port **7236**.
+4. For infrastructure sessions, the source contacts TCP 7250 and PhairPlay
+   connects back to the source. Verify the session log shows both video
+   output buffers and played audio frames after disconnect.
 
 **Time limit:** TV listed within **15 s**, picture within **10 s**.
 **Evidence:** screenshot + log excerpt.

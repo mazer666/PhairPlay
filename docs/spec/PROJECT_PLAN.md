@@ -71,7 +71,7 @@ Phase 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 
 | 3 | M3 – AirPlay Handshake | 🟡 Implemented, device validation open | Full RTSP router, SDP parsing, plist codec, pairing (Ed25519/X25519 + SRP), FairPlay fp-setup, `/photo`; **248** AirPlay test methods are in the tree; the macOS/iOS handshake is not proven on a device |
 | 4 | M4 – AirPlay Video | 🟡 Implemented, device validation open | H.264 via `MirrorStreamServer` + `MirrorCrypto`, MediaCodec with SPS-driven reinit and self-heal, aspect-fit rendering; the fps / latency budget is **not measured** |
 | 5 | M5 – AirPlay Audio | 🟡 Implemented, device validation open | AAC-ELD/AAC-LC, ALAC, AES-128-CBC, NTP sync, DACP reverse remote, NowPlaying screen; the A/V sync budget is **not measured** |
-| 6 | M6 – Miracast | 🟠 Partial — control plane only | Discovery and the WFD RTSP control plane are implemented and tested; the **media path does not exist** and cannot exist for a sideloaded app (ADR-004, FR-58 … FR-60) |
+| 6 | M6 – Miracast | 🟠 Partial | Discovery, WFD control and [experimental H.264 playback](CODEC_MATRIX.md#2-miracast-wfd). Native interoperability remains open. |
 | 7 | M7 – Google Cast | 🟠 Partial — graceful degradation only | The Cast Connect SDK lifecycle is implemented, the Fire TV flavour degrades to `DISABLED`, the unconfigured Google TV build reports `ERROR`; the end-to-end receiver needs a registered application ID and hardware |
 | 8 | M8 – Stability | 🟠 Partial | The frame-queue budget and the mDNS registration bookkeeping are proven by unit tests; the 30-minute session, the RAM, the CPU and the re-advertisement after a network outage are **not measured** |
 | 9 | M9 – Fire TV | 🟡 Implemented, device validation open | The flavour builds, carries no Play Services and degrades honestly; it has never been run on a Fire TV |
@@ -100,7 +100,7 @@ delivers, what it does **not** deliver, and where the proof is.
 | **M3** Handshake | The whole RTSP router, the plist codec, the pairing, `/photo` | the handshake with a real macOS or iOS sender | 248 test methods under `airplay/` |
 | **M4** Video | H.264 mirroring, the bounded frame queue, the aspect-fit rendering | the measured fps and latency | `MirrorFrameQueueTest` (13), `OutputSizeResolverTest` (12), `VideoDecoderTest` (5) |
 | **M5** Audio | AAC-ELD/AAC-LC, ALAC, the NTP sync, the DACP reverse remote | the measured A/V drift | `TimingHandlerTest` (17), `AudioPlayerEncryptionTest` (12), `AlacDecoderTest` (3) |
-| **M6** Miracast | The discovery and the WFD control plane | **the entire media path** — no MPEG-TS demuxer, no WFD decoder; excluded on purpose | `MiracastReceiverTest` (5) |
+| **M6** Miracast | Discovery, control and experimental AVC playback | Audio, native negotiation and other transport profiles | `MiracastReceiverTest`, `WfdTransportTest` |
 | **M7** Cast | The SDK lifecycle and the honest degradation on both flavours | the end-to-end receiver — it needs a registered application ID | `CastReceiverTest` (3) on both flavours |
 | **M8** Stability | The bounded queue, the bounded mDNS retry, the network recovery monitor | the 30-minute session, the RAM, the CPU, the re-advertisement on a device | `MdnsRegistrationTrackerTest` (10), `DlnaReadvertisePlanTest` (7) |
 | **M9** Fire TV | The flavour, the `minSdk 25`, the honest Cast degradation | a single run on a Fire TV | the build; the lint report of the `firetv` variant |
