@@ -5,6 +5,7 @@ import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.os.Build
 import android.view.Surface
+import com.phairplay.airplay.StreamStats
 import com.phairplay.media.H264SpsParser
 import com.phairplay.util.Logger
 import java.io.Closeable
@@ -86,6 +87,9 @@ internal class WfdVideo(
                         dimensions = requireNotNull(H264SpsParser.parseResolution(config))
                         require(dimensions in setOf(640 to 480, 1280 to 720, 1920 to 1080))
                         sps = config
+                        // The display fits the picture into the screen and needs its size.
+                        StreamStats.videoWidth = dimensions.first
+                        StreamStats.videoHeight = dimensions.second
                     } else {
                         require(pps == null || config.contentEquals(pps))
                         pps = config
@@ -115,7 +119,7 @@ internal class WfdVideo(
                 codec.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) } &&
                 codec.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).isFormatSupported(format)
         } ?: error("No hardware AVC decoder")
-        // PLAY makes the TextureView visible asynchronously on the main thread.
+        // PLAY makes the streaming screen visible asynchronously on the main thread.
         for (attempt in 1..100) {
             output = surfaceProvider()?.takeIf { it.isValid }
             if (output != null) break

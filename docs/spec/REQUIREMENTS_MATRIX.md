@@ -1,8 +1,8 @@
 # PhairPlay – Requirements Baseline Matrix (v4.1)
 
-Version: 4.3
+Version: 4.4
 Status: Active
-Date: 2026-12-02
+Date: 2026-12-31
 Owner: product track (`docs/spec/`)
 
 > **What this document is.** The machine-readable baseline of
@@ -258,6 +258,7 @@ $ find app/src/main -name "*.kt" | xargs wc -l | sort -rn | head -1
 | ID | Requirement | Why | Class + Source | Acceptance criterion | Owner | Verification | Artefact | Status |
 |---|---|---|---|---|---|---|---|---|
 | FR-78 | The receiver adopts the picture size that the sender announces in the middle of a session | The receiver advertises the AirPlay feature bit "Screen Rotate", so the sender turns the picture when the phone is rotated; the new size travels in the SPS and a running MediaCodec never corrects the size of a decoder (issue #30) | INT `PROJ-NORM` | A keyframe with a new picture size rebuilds the decoder; a broken SPS or a missing PPS keeps the running decoder; a data connection that the sender opens again is accepted | `airplay/H264NalScanner.kt`, `airplay/handshake/MirrorRotationPlan.kt`, `airplay/handshake/MirrorPictureConfig.kt`, `airplay/handshake/MirrorReconnectPlan.kt`, `airplay/handshake/MirrorDataConnection.kt` | `H264NalScannerTest` (12), `MirrorRotationPlanTest` (9), `MirrorPictureConfigTest` (4), `MirrorReconnectPlanTest` (4), `MirrorDataConnectionTest` (3) → **DT-22** | `MirrorRotationPlan.plan()` | ✅ code + test green — the device test DT-22 is open |
+| FR-79 | The receiver shows the decoded picture on a SurfaceView of the display instead of a TextureView | On Fire OS the path through a TextureView converts the picture wrongly — red appears as blue and blue as orange, while green stays correct (issue #36, Fire TV 4K with Fire OS 7.7.1.3) | INT `PROJ-NORM` | The buffer of the picture surface carries the size of the picture and the view shows it in the rectangle that fits the screen; a change of the picture size resizes the buffer and keeps the Surface the decoder was built for | `media/PictureFit.kt`, `ui/StreamingScreen.kt` | `PictureFitTest` (7) → **DT-23** | `PictureFit.targetSize()` | ✅ code + test green — the device test DT-23 is open |
 
 ---
 

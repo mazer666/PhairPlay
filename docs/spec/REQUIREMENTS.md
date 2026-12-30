@@ -1,8 +1,8 @@
 # PhairPlay – Requirements
 
-Version: 4.3
+Version: 4.4
 Status: Active
-Date: 2026-12-02
+Date: 2026-12-31
 
 > **Change log v4.0 (2026-11-05).** This is the **baseline of the project**: every
 > requirement now carries the eight attributes — identifier, description and
@@ -238,6 +238,10 @@ actually does — not what a Miracast sink would do.
 ### 1.21 The picture of the mirror (new in v4.3)
 
 - FR-78: The receiver MUST adopt the picture size that the sender announces in the middle of a session. *Rationale: the receiver advertises the AirPlay feature bit "Screen Rotate" (see TECHNICAL_SPEC.md §8), so the sender turns the picture when the phone is rotated (issue #30, reported on an iPhone). The new picture size travels in the SPS — either in a new configuration record or in band, in front of the next keyframe — and a running MediaCodec never corrects the size of a decoder: it keeps the size of the first configuration it ever saw. The receiver MUST therefore recognise the new SPS and rebuild its decoder for it. The receiver MUST keep the running decoder when the new SPS is broken or when no PPS is available for the rebuild, because a decoder without a PPS shows nothing at all. The receiver MUST also survive a data connection that the sender closes and opens again while the session is up — the sender may restart the connection when it changes the picture size — and it MUST end the session when the sender does not come back. **Class: INT — an internal project norm.** Implementation: `H264NalScanner`, `MirrorRotationPlan`, `MirrorPictureConfig`, `MirrorReconnectPlan` and `MirrorDataConnection`. Proof: `H264NalScannerTest`, `MirrorRotationPlanTest`, `MirrorPictureConfigTest`, `MirrorReconnectPlanTest` and `MirrorDataConnectionTest` — thirty-two cases, among them `a rotated picture without any PPS keeps the decoder` and `the sender may open a new connection after the first one ended`.* · **INT**
+
+### 1.22 The colours of the picture (new in v4.4)
+
+- FR-79: The receiver MUST show the decoded picture on a SurfaceView of the display itself and MUST NOT route it through the SurfaceTexture of a TextureView. *Rationale: on Fire OS the path through a TextureView converts the picture wrongly — red appears as blue and blue as orange, while green stays correct (issue #36, reported on a Fire TV 4K with Fire OS 7.7.1.3 and reproduced with two phones and with the HD resolution of the app). The decoder writes into the buffer of the surface; that buffer carries the size of the picture, so the decoder never has to stretch it, and the view shows the buffer in the rectangle that fits the picture into the screen without distortion. The size of the buffer is fixed, so a change of the picture size resizes the buffer instead of replacing the Surface — the decoder keeps the surface it was built for. **Class: INT — an internal project norm.** Implementation: `com.phairplay.media.PictureFit` and `com.phairplay.ui.StreamingScreen`. Proof: `PictureFitTest` — seven cases, among them `a portrait picture is fitted to the height of the container` — and the device procedure DT-23.* · **INT**
 
 
 ---

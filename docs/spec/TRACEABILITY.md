@@ -2,7 +2,7 @@
 
 Version: 4.0
 Status: Generated — do not edit by hand
-Date: 2026-12-20
+Date: 2026-12-30
 Generator: `scripts/build-traceability.sh`
 
 > **This file is generated.** Run `./scripts/build-traceability.sh` to rebuild
@@ -31,8 +31,8 @@ Generator: `scripts/build-traceability.sh`
 | FR-42 | Accept **AirPlay Photo / Image** transfers sent by iOS/macOS (via the `/photo` HTTP endpoint). | app/src/main/kotlin/com/phairplay/airplay/PhotoHandler.kt app/src/main/kotlin/com/phairplay/ui/PhotoScreen.kt | PhotoHandlerTest SafeBitmapDecoderTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.airplay.PhotoHandlerTest"` «valid JPEG payload is accepted» «valid PNG payload is accepted»  | automated |
 | FR-13 | Discover and accept incoming Miracast (Wi-Fi Display / WFD) connection requests. *(Status: partially implemented | app/src/main/kotlin/com/phairplay/miracast/WfdRtspServer.kt app/src/main/kotlin/com/phairplay/miracast/MiracastReceiver.kt | MiracastReceiverTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.miracast.MiracastReceiverTest"` «start advertises WFD service and emits advertising state» «start emits error when WifiP2pManager is unavailable»  | automated |
 | FR-14 | Negotiate the WFD session (capability exchange, RTSP-WFD handshake). *(Status: implemented for the control plane | app/src/main/kotlin/com/phairplay/miracast/WfdRtspServer.kt | MiracastReceiverTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.miracast.MiracastReceiverTest"` «start advertises WFD service and emits advertising state» «start emits error when WifiP2pManager is unavailable»  | automated |
-| FR-15 | Decode and display the [local test profile](CODEC_MATRIX.md#2-miracast-wfd) with hardware AVC. Native sender playback remains |  | WfdTransportTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.miracast.WfdTransportTest"` | automated |
-| FR-16 | Play audio from the Miracast stream per the codec matrix below. *(Status: not implemented |  |  | no proof expected — the feature is excluded on purpose | excluded |
+| FR-15 | Decode and display the [local test profile](CODEC_MATRIX.md#2-miracast-wfd) with hardware AVC. The negotiated profile is |  | WfdTransportTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.miracast.WfdTransportTest"` | automated |
+| FR-16 | Play audio from the Miracast stream per the codec matrix below. *(Status: experimental stereo |  |  | no proof expected — the feature is excluded on purpose | excluded |
 | FR-17 | Support Windows 10+, Android, and Samsung Galaxy as Miracast senders (Phase 3+). *(Status: not |  |  | no proof expected — the feature is excluded on purpose | excluded |
 | FR-18 | Show the Miracast connection state on the HomeScreen status card. *(Status: implemented — `MiracastReceiver` | app/src/main/kotlin/com/phairplay/ui/HomeFragment.kt | MiracastReceiverTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.miracast.MiracastReceiverTest"` «start advertises WFD service and emits advertising state» «start emits error when WifiP2pManager is unavailable»  | automated |
 | FR-19 | Run as a Cast Custom Receiver application registered with the Google Cast SDK. | app/src/googletv/kotlin/com/phairplay/cast/CastReceiver.kt | CastReceiverTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.cast.CastReceiverTest"` «blank Cast app ID is not configured» «placeholder Cast app IDs are not configured»  | automated |
@@ -50,7 +50,7 @@ Generator: `scripts/build-traceability.sh`
 | FR-31 | Settings MUST be persisted between app restarts (Android DataStore / SharedPreferences). | app/src/main/kotlin/com/phairplay/settings/SettingsRepository.kt | AppSettingsTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.settings.AppSettingsTest"` «default settings have empty display name» «defaults keep Miracast off until Wi-Fi Direct access is known»  | automated |
 | FR-32 | The following settings MUST be configurable: | app/src/main/kotlin/com/phairplay/settings/AppSettings.kt | AppSettingsTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.settings.AppSettingsTest"` «default settings have empty display name» «defaults keep Miracast off until Wi-Fi Direct access is known»  | automated |
 | FR-33 | Decode video using hardware `MediaCodec`. Supported codecs per protocol: | app/src/main/kotlin/com/phairplay/airplay/VideoDecoder.kt | VideoDecoderTest VideoSubmissionTest MediaCapabilitiesTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.airplay.VideoDecoderTest"` «decodeNalUnit before initialize does not crash» «release before initialize does not crash»  | automated |
-| FR-34 | Display decoded video full-screen maintaining aspect ratio. | app/src/main/kotlin/com/phairplay/ui/VideoAspectFit.kt | VideoAspectFitTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.ui.VideoAspectFitTest"` «portrait and landscape keep their aspect ratio on the same display» «wider video fits without cropping»  | automated |
+| FR-34 | Display decoded video full-screen maintaining aspect ratio. |  |  | device procedure DT-03 | device |
 | FR-35 | Play audio in sync with video (A/V drift ≤ 40ms). | app/src/main/kotlin/com/phairplay/airplay/TimingHandler.kt | TimingHandlerTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.airplay.TimingHandlerTest"` «currentNtpTimestamp returns value after NTP epoch» «currentNtpTimestamp high 32 bits increase over time»  | automated |
 | FR-36 | For **audio-only** streams (no video): play through the default audio output without launching the |  | DmapParserTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.airplay.DmapParserTest"` «parses minm asar asal inside an mlit container» «parses flat tags with no container and ignores unknown tags»  | automated |
 | FR-37 | Return to HomeScreen (or remain on HomeScreen for audio-only) when stream ends. | app/src/main/kotlin/com/phairplay/service/PhairPlayService.kt |  | device procedure DT-03 | device |
@@ -94,6 +94,7 @@ Generator: `scripts/build-traceability.sh`
 | FR-76 | The device id that the app advertises MUST be unique per installation, MUST be |  | NetworkDeviceIdTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.util.NetworkDeviceIdTest"` «generated device address has the mac address format» «generated device address is locally administered and unicast»  | automated |
 | FR-77 | The Back button of the app MUST NOT stop the receiver. *Rationale: on a | app/src/main/kotlin/com/phairplay/MainActivity.kt app/src/main/kotlin/com/phairplay/BackActionResolver.kt | BackActionResolverTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.BackActionResolverTest"` «a sub screen is left first» «a sub screen wins over a running session»  | automated |
 | FR-78 | The receiver MUST adopt the picture size that the sender announces in the middle |  | H264NalScannerTest MirrorRotationPlanTest MirrorPictureConfigTest MirrorReconnectPlanTest MirrorDataConnectionTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.airplay.H264NalScannerTest"` «finds the SPS behind a four byte start code» «finds the SPS behind a three byte start code»  | automated |
+| FR-79 | The receiver MUST show the decoded picture on a SurfaceView of the display itself |  | PictureFitTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.media.PictureFitTest"` «the buffer carries the size of the picture» «an unknown picture size uses the container as the buffer»  | automated |
 | NFR-01 | Video latency ≤ 100ms on local 5 GHz Wi-Fi. |  |  | device procedure DT-03 | device |
 | NFR-02 | Frame rate ≥ 25fps sustained. |  |  | device procedure DT-15 | device |
 | NFR-03 | Peak RAM ≤ 150 MB (single active stream). *The budget is implemented as the | app/src/main/kotlin/com/phairplay/diagnostics/ProcessMemoryProbe.kt app/src/main/kotlin/com/phairplay/diagnostics/ResourceAssessment.kt app/src/main/kotlin/com/phairplay/diagnostics/PerformanceBudgets.kt | ResourceAssessmentTest ResourceProbeTest | `./gradlew :app:testGoogletvDebugUnitTest --tests "com.phairplay.diagnostics.ResourceAssessmentTest"` «the memory below the budget is ok» «the memory exactly at the budget is ok»  | automated |
@@ -133,9 +134,9 @@ Generator: `scripts/build-traceability.sh`
 
 | Metric | Value |
 |---|---|
-| Requirements | 112 |
+| Requirements | 113 |
 | `automated` — a test class of the tree proves it | 63 |
-| `device` — the proof is a device procedure | 25 |
+| `device` — the proof is a device procedure | 26 |
 | `gate` — the proof is a gate script | 13 |
 | `command` — the proof is a command | 8 |
 | `excluded` — no proof expected | 3 |

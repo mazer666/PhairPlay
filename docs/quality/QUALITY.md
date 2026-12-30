@@ -84,7 +84,7 @@ three did.
 | The Android lint gate | `./gradlew :app:lintGoogletvDebug :app:lintFiretvDebug` | No correctness defect that the static analyser can see, in either flavour |
 | The build gate | `./gradlew :app:assembleGoogletvDebug :app:assembleFiretvDebug` | Both flavours compile into an installable APK |
 | The repository structure gate | the four scripts in `scripts/` | The rules of this model are mechanically enforced, not reviewed by hand |
-| Device scenarios | [`docs/guides/DEVICE_TEST_PLAN.md`](../guides/DEVICE_TEST_PLAN.md) (16 cases, plus five more in the product track) and [`docs/TESTING.md`](../TESTING.md) (scenarios 1–7) | The behaviour on real hardware, in the order a user meets it |
+| Device scenarios | [`docs/guides/DEVICE_TEST_PLAN.md`](../guides/DEVICE_TEST_PLAN.md) (16 cases, plus seven more in the product track) and [`docs/TESTING.md`](../TESTING.md) (scenarios 1–7) | The behaviour on real hardware, in the order a user meets it |
 | The acceptance records | [`docs/acceptance/`](../acceptance/) | The criterion ID, the measured result and the evidence |
 
 A criterion counts as passed only when it has a **measured** result. "Looks
@@ -376,7 +376,7 @@ KDoc rules:
 
 | Method | How | What it proves |
 |---|---|---|
-| The device scenarios | [`docs/guides/DEVICE_TEST_PLAN.md`](../guides/DEVICE_TEST_PLAN.md) (21 device procedures) | that a real sender can complete a real session |
+| The device scenarios | [`docs/guides/DEVICE_TEST_PLAN.md`](../guides/DEVICE_TEST_PLAN.md) (23 device procedures) | that a real sender can complete a real session |
 | The protocol suites | `./gradlew :test-runner:test` | that the parser accepts what the specification says and rejects the rest |
 | The cross-implementation matrix | the sender column of the acceptance record | which senders were actually tried |
 | The phase plan of ADR-004 | [`docs/adr/ADR-004-dlna-mediarenderer-roadmap.md`](../adr/ADR-004-dlna-mediarenderer-roadmap.md) | that a protocol is delivered in reviewable, testable steps |
@@ -436,7 +436,7 @@ property of the protocol and not a bug:
 | String keys covered in every language | **80 of 80** — `bash scripts/check-i18n-completeness.sh` exits 0 |
 | TV usability rules in the requirements | NFR-05…NFR-10: card-based layout, large focus indicators, D-pad navigation, 48 dp focus targets, 18 sp body text, the status visible within 1 second |
 | The step count for the common path | install → start the app → click AirPlay → pick the TV. The user-visible part is two clicks after the app is running — **read from the code, not measured on a device** |
-| Focus order, focus visibility, text scaling | **not measured** — the D-pad walkthrough needs a television; 0 of the 21 device procedures were executed |
+| Focus order, focus visibility, text scaling | **not measured** — the D-pad walkthrough needs a television; 0 of the 23 device procedures were executed |
 | Accessibility | **not systematically audited** — no automated accessibility scan, no documented TalkBack pass |
 | The "wrong state on the screen" defect class | already found and fixed once; see [`docs/archive/2026-10-24-pr19-pr17-issue18-review_2026-11-13.md`](../archive/2026-10-24-pr19-pr17-issue18-review_2026-11-13.md) |
 
@@ -485,7 +485,7 @@ ones before it passed.
 | 5 | **The JVM suite** (`./gradlew :test-runner:test`) | minutes | The behaviour. It comes after the structure checks because a test that runs against a 900-line file still does not make that file reviewable. |
 | 6 | **Android lint**, both flavours | minutes | The static analysis of the real Android build — it sees the manifest, the resources and the API levels, which the JVM suite does not. |
 | 7 | **The debug APKs**, both flavours | minutes | The proof that the product can be built and installed. A green test suite does not prove that an APK exists. |
-| 8 | **The device test plan** (21 device procedures, both flavours) | hours, and it needs hardware | The last gate, because it is the only one that needs a person, a television and a sender. Everything above it can be automated; this cannot. |
+| 8 | **The device test plan** (23 device procedures, both flavours) | hours, and it needs hardware | The last gate, because it is the only one that needs a person, a television and a sender. Everything above it can be automated; this cannot. |
 
 Two properties of the order are worth keeping:
 

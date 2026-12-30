@@ -28,7 +28,7 @@ The AirPlay 2 stack is implemented end-to-end: mDNS advertising (with standby au
 
 The **UPnP/DLNA MediaRenderer is implemented** — not planned. The package `com.phairplay.dlna` holds 29 production files: SSDP discovery, the device description server, the SOAP control plane (`ConnectionManager`, `AVTransport`, `RenderingControl`), GENA eventing and the Samsung Smart View extension. Miracast includes experimental H.264 video and stereo LPCM reception. Google Cast remains control-plane only.
 
-> **Nothing in this README has been tested on a television.** No device test has ever been executed — 0 of the 22 device procedures (the 16 cases of [`docs/guides/DEVICE_TEST_PLAN.md`](docs/guides/DEVICE_TEST_PLAN.md) plus DT-17 … DT-22) have been run, because no television was available. Everything below is proven by the automated test suite and by reading the code. What that does **not** say is listed under [Known Limitations](#known-limitations).
+> **Nothing in this README has been tested on a television.** No device test has ever been executed — 0 of the 23 device procedures (the 16 cases of [`docs/guides/DEVICE_TEST_PLAN.md`](docs/guides/DEVICE_TEST_PLAN.md) plus DT-17 … DT-23) have been run, because no television was available. Everything below is proven by the automated test suite and by reading the code. What that does **not** say is listed under [Known Limitations](#known-limitations).
 
 **The quality gates are green** — measured on the current tree:
 
@@ -298,7 +298,7 @@ workarounds are in [`docs/guides/CASTING_TO_A_TV.md`](docs/guides/CASTING_TO_A_T
 ## Known Limitations
 
 - **Beta software** — the AirPlay 2 stack is complete but real-device validation with various macOS/iOS senders is ongoing. Please report issues.
-- **No device test has ever been executed.** The 22 device procedures (the 16 cases of [`docs/guides/DEVICE_TEST_PLAN.md`](docs/guides/DEVICE_TEST_PLAN.md) plus DT-17 … DT-22) have never been run, because no television was available for this cycle. Every statement in this README comes from the automated test suite and from reading the code — none of it is confirmed on real hardware.
+- **No device test has ever been executed.** The 23 device procedures (the 16 cases of [`docs/guides/DEVICE_TEST_PLAN.md`](docs/guides/DEVICE_TEST_PLAN.md) plus DT-17 … DT-23) have never been run, because no television was available for this cycle. Every statement in this README comes from the automated test suite and from reading the code — none of it is confirmed on real hardware.
 - **Apple Music in-app audio is not decryptable.** macOS protects it with FairPlay on every AirPlay path. Route the Mac's system audio output instead (works fine).
 - **FairPlay-protected video** (Netflix, Disney+, Apple TV+) cannot be mirrored — this is Apple's DRM, not a PhairPlay limitation.
 - **Buffered audio (AirPlay 2 type 103)** is accepted but not yet played back.

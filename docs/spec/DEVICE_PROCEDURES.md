@@ -14,7 +14,7 @@ Owner: product track (`docs/spec/`)
 >   [`../guides/DEVICE_TEST_PLAN.md`](../guides/DEVICE_TEST_PLAN.md) — the plan the
 >   owner runs on a Google TV and a Fire TV. That document belongs to the QA track
 >   and is not changed here.
-> * **DT-17 … DT-22** are defined **here**. They are the procedures that the
+> * **DT-17 … DT-23** are defined **here**. They are the procedures that the
 >   requirements of the v4.0 baseline needed and that the existing plan does not
 >   cover: the cleartext configuration of the LAN, the log of a release build and
 >   the installation from the store.
@@ -285,13 +285,46 @@ shows `reconnect 1` — the picture must survive that as well.
 reporter of that issue was asked for a screenshot of the overlay and the log of a rotated
 session; the measurement is still open.
 
+## DT-23 — The colours of the picture are the colours of the sender
+
+**Proves:** FR-79 — the receiver shows the decoded picture on a SurfaceView of the display and
+not through the SurfaceTexture of a TextureView.
+
+**Why a device is needed:** the wrong colours appear in the conversion of the vendor on Fire OS —
+red becomes blue and blue becomes orange, while green stays correct. Only a television shows
+whether the picture reaches the panel unchanged; no automated test can see it.
+
+**Preconditions:** a Fire TV 4K (Fire OS 7) with the release build installed; an iPhone in the
+same network; `adb` connected to the television.
+
+**Steps:**
+
+```bash
+# 1. start the app on the television
+adb shell am start -n com.phairplay.firetv/com.phairplay.MainActivity
+
+# 2. mirror the screen of the phone and look at the colours of the picture
+#    (a red screen must stay red, a blue screen must stay blue)
+
+# 3. the log must show the surface that carries the picture
+adb logcat -d | grep -E "StreamingScreen: surface"
+```
+
+**Pass condition:** red stays red, blue stays blue and green stays green on the television — the
+colours of the phone and of the television are identical. The picture is neither stretched nor
+cropped.
+
+**Not executed yet.** The procedure was written together with the fix of issue #36. The
+reporter of that issue verified the fix on his own Fire TV 4K; the measurement of this build is
+still open.
+
 ---
 
 ---
 
 ## Summary
 
-| Procedure | Proves | Requirements | State on 2026-11-30 |
+| Procedure | Proves | Requirements | State on 2026-12-31 |
 |---|---|---|---|
 | DT-01 … DT-16 | the classical device plan | see the plan | not executed — no device |
 | DT-17 | the cleartext configuration of the LAN | NFR-28 | **fails** — the configuration does not exist |
@@ -300,3 +333,4 @@ session; the measurement is still open.
 | DT-20 | the advertisement of the receiver on Android 14 | FR-75, FR-76 | not executed — the reporter of issue #23 offered to run it |
 | DT-21 | Back keeps the receiver alive | FR-25 | not executed — the author of pull request #29 verified the first half on his own box |
 | DT-22 | The picture follows the rotation of the sender | FR-78 | not executed — the reporter of issue #30 was asked for the overlay and the log |
+| DT-23 | The colours of the picture are the colours of the sender | FR-79 | not executed — the reporter of issue #36 verified the fix on his own Fire TV 4K |

@@ -243,12 +243,18 @@ class MirrorStreamServer(
             return
         }
         val sc = MirrorCrypto.START_CODE
+        // The display fits the picture into the screen and needs its size before the first
+        // frame is decoded, so the size of the configuration is published first.
+        val size = H264SpsParser.parseResolution(sps)
+        if (size != null) {
+            StreamStats.videoWidth = size.first
+            StreamStats.videoHeight = size.second
+        }
         StreamStats.videoRebuilds.incrementAndGet()
         decoder = VideoDecoder(surface).also { it.initialize(sc + sps, sc + pps, width, height) }
         // A fresh decoder must start at an IDR — unless the frame that triggered the rebuild
         // already is one (the in-band SPS of a rotation travels in front of an IDR).
         awaitingKeyframe = resync
-        val size = H264SpsParser.parseResolution(sps)
         StreamStats.videoRes = size?.let { "${it.first}x${it.second}" } ?: "${width}x${height}"
         Logger.i("Mirror decoder (re)built for surface (sps=${sps.size}B pps=${pps.size}B " +
             "${StreamStats.videoRes})")
