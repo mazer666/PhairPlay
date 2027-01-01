@@ -21,6 +21,7 @@ import com.phairplay.service.Protocol
 import com.phairplay.service.ProtocolState
 import com.phairplay.service.ServiceController
 import com.phairplay.service.ServiceState
+import com.phairplay.settings.SettingsRepository
 import com.phairplay.util.Logger
 import com.phairplay.util.NetworkUtils
 import kotlinx.coroutines.flow.collectLatest
@@ -156,8 +157,12 @@ class HomeFragment : Fragment() {
      * what to look for in their sender's picker.
      */
     private fun showDeviceName() {
-        val name = NetworkUtils.getDeviceName(requireContext())
-        textDeviceName.text = getString(R.string.home_device_visible_as, name)
+        viewLifecycleOwner.lifecycleScope.launch {
+            SettingsRepository(requireContext()).settingsFlow.collectLatest { settings ->
+                val name = settings.effectiveDisplayName.ifEmpty { NetworkUtils.getDeviceName(requireContext()) }
+                textDeviceName.text = getString(R.string.home_device_visible_as, name)
+            }
+        }
     }
 
     // ─── State Observation ───────────────────────────────────────────────────
