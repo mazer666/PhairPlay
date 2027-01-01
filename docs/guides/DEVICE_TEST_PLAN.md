@@ -146,6 +146,12 @@ adb exec-out screencap -p > /tmp/phairplay-home.png
 **Time limit:** 60 s from `adb install` to the screenshot.
 **Evidence:** the screenshot and the `logcat` excerpt.
 
+**Device name check (FR-05):** With the default name, note the name shown on
+Home. In Settings → Display → Device Name, enter `livingroom` and select OK.
+Home must show “Visible as: livingroom” both immediately on return and after
+relaunching the app. Select Reset to default in the same dialog and verify
+that Home shows the original name again.
+
 **Before the first playback test:** run the network check on the sender
 computer — `./scripts/device-check.sh`. It measures whether the television is
 visible in the network, whether the description document is readable and
